@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volt Quest</title>
+<meta name="claude:search" content="Volt Quest ist ein Lernspiel im Retro-Pixel-Stil, das Elektrotechnik von Null an beibringt. Ein Skill-Baum führt über 27 Skills mit interaktiven Simulationen, Aufgaben und Quizfragen zu fünf großen Endprojekten wie Wetterstation, Roboterarm, RGB-Lampe, Solar-Powerbank und Verstärker-Box. Jedes Projekt hat Stückliste, Bauplan und Design-Check; dazu gibt es ein freies Labor und ein Formel-Lexikon.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a cheerful 16-bit learning adventure, patient mentor, small victories, big goals.
+   IDEA: a handheld console whose screen is a circuit board you solder on; the skill tree is a PCB leading to five builds.
+   PICTURE: live pixel circuits with moving electrons, gears, servos, glowing and smoking parts.
+   COLOUR and TYPE: PCB green ground, copper traces, electric yellow accent, five project colours; Press Start 2P + VT323.
+   LAYOUT: one framed screen at a time; menu, skill tree with project filter, lesson (sim left, controls right). */
+:root{color-scheme:dark;--bg:#0b2219;--bg2:#0f2c21;--pan:#143a2d;--ln:#2a6b50;--cu:#e08a3c;--ink:#eaf6e4;--dim:#93b9a6;--acc:#ffd23f;--red:#ff5a4e;--blu:#8fe3ff;--lcd:#b6f07a;--lcdbg:#081308;--k:#06140e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.25 "VT323",monospace;overflow-x:clip;min-height:100vh;
+ background-image:linear-gradient(var(--bg2) 2px,transparent 2px),linear-gradient(90deg,var(--bg2) 2px,transparent 2px);background-size:32px 32px}
+h1,h2,h3,.pf{font-family:"Press Start 2P",monospace;font-weight:400}
+h2{font-size:clamp(14px,2.4vw,20px);margin:0 0 14px;line-height:1.4;color:var(--acc)}
+h3{font-size:13px;line-height:1.6;margin:0 0 10px}
+b{color:var(--acc);font-weight:400}
+.wrap{max-width:1240px;margin:0 auto;padding:12px max(2vw,10px) 40px}
+.hud{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin:8px 12px 4px;background:var(--k);box-shadow:0 0 0 4px var(--ln)}
+.hud .lv{font:11px "Press Start 2P";color:var(--acc)}
+.xp{flex:1 1 140px;height:16px;background:#0a1a12;box-shadow:inset 0 0 0 3px var(--ln);position:relative}
+.xp i{position:absolute;inset:3px auto 3px 3px;background:repeating-linear-gradient(90deg,var(--acc) 0 8px,#e0b52c 8px 10px);max-width:calc(100% - 6px)}
+.hud .sk{font:10px/1.6 "Press Start 2P";color:var(--dim)}
+.frame{background:var(--pan);box-shadow:0 0 0 4px var(--k),0 0 0 8px var(--ln),0 0 0 12px var(--k);margin:14px 12px 24px;padding:clamp(12px,2.4vw,24px)}
+.btn{font:11px/1.5 "Press Start 2P",monospace;color:var(--k);background:var(--acc);border:0;padding:12px 16px;min-height:44px;cursor:pointer;margin:6px;
+ box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.4),0 0 0 4px var(--k)}
+.btn:active{transform:translateY(2px)}
+.btn.g{background:var(--ln);color:var(--ink)}
+.btn.r{background:var(--red);color:var(--k)}
+.btn:disabled{background:#3b4a43;color:#7d8b84;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px dashed var(--blu);outline-offset:5px}
+.scr{display:none}.scr.on{display:block}
+canvas.px{image-rendering:pixelated;width:100%;height:auto;display:block;background:var(--bg);box-shadow:0 0 0 4px var(--k)}
+/* menu */
+.title{font-size:clamp(26px,6vw,52px);line-height:1.05;margin:0;color:var(--acc);text-shadow:4px 4px 0 var(--cu),8px 8px 0 var(--k);letter-spacing:2px}
+.sub{color:var(--dim);margin:14px 0 18px;font-size:24px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center}
+.mlist{display:flex;flex-direction:column;gap:6px}
+.mlist button{font:12px/1.5 "Press Start 2P";text-align:left;background:none;border:0;color:var(--ink);padding:12px 12px 12px 36px;min-height:48px;cursor:pointer;position:relative}
+.mlist button:hover,.mlist button:focus-visible{color:var(--acc);background:var(--k);outline:none}
+.mlist button:hover::before,.mlist button:focus-visible::before{content:"";position:absolute;left:12px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:9px solid var(--acc)}
+.mlist small{display:block;font:18px "VT323";color:var(--dim);margin-top:4px}
+/* tree */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.chip{font:9px/1.4 "Press Start 2P";background:var(--k);color:var(--ink);border:0;padding:10px 12px;min-height:40px;cursor:pointer;box-shadow:0 0 0 3px var(--ln);display:flex;align-items:center;gap:8px}
+.chip i{width:12px;height:12px;display:inline-block}
+.chip.on{box-shadow:0 0 0 3px var(--acc);color:var(--acc)}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"t i";gap:22px;align-items:start}
+#tinfo{grid-area:i;position:sticky;top:12px}
+#tscroll{grid-area:t;overflow-x:auto;padding:14px 6px}
+#twrap{position:relative;min-width:800px;padding:6px 0}
+#tsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.trow{display:flex;justify-content:center;gap:12px;margin:0 0 30px;position:relative}
+.node{width:86px;background:var(--k);border:0;color:var(--dim);cursor:pointer;padding:9px 3px 7px;box-shadow:0 0 0 4px #2b3a33;font:17px/1 "VT323";position:relative;hyphens:auto;overflow-wrap:anywhere;transition:opacity .2s}
+.node .s{display:block;font:12px/1.3 "Press Start 2P";margin-bottom:7px;color:#4f6058}
+.node.av{color:var(--ink);box-shadow:0 0 0 4px var(--acc)}
+.node.av .s{color:var(--acc)}
+.node.ok{background:var(--cu);color:var(--k);box-shadow:0 0 0 4px var(--k),0 0 0 7px var(--cu)}
+.node.ok .s{color:var(--k)}
+.node.dim{opacity:.22}
+.node.sel{transform:translateY(-3px);outline:3px dashed var(--blu);outline-offset:8px}
+.node.av::after{content:"NEU";position:absolute;top:-10px;right:-10px;font:8px "Press Start 2P";background:var(--red);color:var(--k);padding:3px 4px}
+.pips{display:flex;gap:3px;justify-content:center;margin-top:7px;min-height:6px}
+.pips i{width:6px;height:6px}
+.node.proj{width:124px;padding:12px 4px 10px;box-shadow:0 0 0 4px var(--pc),0 0 0 8px var(--k);color:var(--ink)}
+.node.proj .s{font-size:14px;color:var(--pc)}
+.node.proj.lk{opacity:.75}
+.node.proj.ok{background:var(--pc);color:var(--k)}.node.proj.ok .s{color:var(--k)}
+.node.proj.av::after{content:"BEREIT"}
+.node.proj.ok::after{content:"FERTIG";position:absolute;top:-10px;right:-10px;font:8px "Press Start 2P";background:var(--acc);color:var(--k);padding:3px 4px}
+.node .pg{display:block;font:8px "Press Start 2P";color:var(--dim);margin-top:6px}
+.node.proj.ok .pg{color:var(--k)}
+.info{background:var(--k);padding:18px;box-shadow:0 0 0 4px var(--ln)}
+.tag{display:inline-block;font:9px "Press Start 2P";padding:5px 7px;margin-bottom:12px;background:var(--ln)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:19px;margin-bottom:12px}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-1px;margin-right:6px}
+.bar{height:14px;background:#0a1a12;box-shadow:inset 0 0 0 2px var(--ln);margin:6px 0 12px;position:relative}
+.bar i{position:absolute;inset:2px auto 2px 2px;max-width:calc(100% - 4px)}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.mini button{font:17px "VT323";background:var(--pan);color:var(--ink);border:0;padding:4px 8px;min-height:32px;cursor:pointer;box-shadow:0 0 0 2px var(--ln)}
+.mini button.ok{background:var(--cu);color:var(--k)}
+/* lesson */
+.ltop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font:9px "Press Start 2P";padding:7px 9px;background:var(--k);color:#5d7368}
+.steps span.on{background:var(--acc);color:var(--k)}.steps span.dn{color:var(--lcd)}
+.dlg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;background:var(--k);padding:18px;box-shadow:0 0 0 4px var(--ln)}
+#mentor{width:96px;image-rendering:pixelated;background:var(--pan);box-shadow:0 0 0 4px var(--ln)}
+#dtx{min-height:130px;font-size:25px;line-height:1.3;max-width:65ch}
+.who{font:10px "Press Start 2P";color:var(--cu);margin-bottom:10px}
+.dnav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:14px;gap:8px}
+.cnt{font:9px "Press Start 2P";color:var(--dim)}
+.egrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start}
+.ctl{display:block;margin-bottom:14px}
+.ctl>span{display:flex;justify-content:space-between;gap:10px;color:var(--dim)}
+.ctl>span b{color:var(--ink);white-space:nowrap}
+#ctls .btn{font-size:9px;padding:10px 12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;margin:6px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:10px;background:var(--k);box-shadow:inset 0 0 0 2px var(--ln)}
+input[type=range]::-moz-range-track{height:10px;background:var(--k);box-shadow:inset 0 0 0 2px var(--ln)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:28px;margin-top:-9px;background:var(--cu);border:0;box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),0 0 0 3px var(--k)}
+input[type=range]::-moz-range-thumb{width:20px;height:28px;border:0;border-radius:0;background:var(--cu);box-shadow:0 0 0 3px var(--k)}
+select{width:100%;font:22px "VT323";color:var(--ink);background:var(--k);border:3px solid var(--ln);min-height:44px;padding:4px 8px;margin-top:6px;border-radius:0}
+.ros{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+.ro{background:var(--lcdbg);padding:8px 10px;box-shadow:inset 0 0 0 2px #1d3b1f}
+.ro span{display:block;font-size:17px;color:#6e9a58}.ro b{color:var(--lcd);font-size:25px;white-space:nowrap}
+.task{background:var(--k);padding:14px 16px;box-shadow:0 0 0 4px var(--ln);margin-top:14px}
+.task.ok{box-shadow:0 0 0 4px var(--lcd)}
+.task .st{font:9px "Press Start 2P";margin-top:10px;color:var(--dim)}
+.task.ok .st{color:var(--lcd)}
+.hint{color:var(--blu);margin-top:8px;display:none}.hint.on{display:block}
+.enav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-top:16px}
+/* plan */
+.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+table{border-collapse:collapse;width:100%;background:var(--k);font-size:20px}
+th{font:9px "Press Start 2P";text-align:left;color:var(--acc);padding:10px 8px;border-bottom:3px solid var(--ln)}
+td{padding:8px;border-bottom:2px solid #163d2e;vertical-align:top}
+.chk{display:flex;gap:12px;align-items:flex-start;background:var(--k);padding:10px 12px;margin-bottom:8px;cursor:pointer;box-shadow:0 0 0 2px var(--ln)}
+.chk input{width:24px;height:24px;accent-color:var(--cu);flex:none;margin-top:2px}
+.chk.ok{box-shadow:0 0 0 2px var(--lcd);color:var(--lcd)}
+/* quiz */
+.qbox{max-width:760px;margin:0 auto}
+.qn{font:9px "Press Start 2P";color:var(--dim)}
+.qbox h3{font-family:"VT323";font-size:30px;line-height:1.2;color:var(--ink)}
+.opts{display:grid;gap:10px;margin:16px 0}
+.opt{font:24px "VT323";text-align:left;background:var(--k);color:var(--ink);border:0;padding:12px 16px;min-height:48px;cursor:pointer;box-shadow:0 0 0 3px var(--ln)}
+.opt:hover{box-shadow:0 0 0 3px var(--acc)}
+.opt.good{background:#21401f;box-shadow:0 0 0 3px var(--lcd);color:var(--lcd)}
+.opt.bad{background:#3a1715;box-shadow:0 0 0 3px var(--red);color:#ffb3ad;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{min-height:60px;font-size:23px}
+.done{text-align:center;padding:20px 0}
+.done .big{font:clamp(18px,4vw,30px)/1.4 "Press Start 2P";color:var(--acc);text-shadow:4px 4px 0 var(--cu)}
+/* lab, lex */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.card{background:var(--k);border:0;color:var(--ink);text-align:left;padding:16px;cursor:pointer;box-shadow:0 0 0 4px var(--ln);font:20px "VT323";min-height:44px}
+.card:hover{box-shadow:0 0 0 4px var(--acc)}
+.card .s{font:14px "Press Start 2P";color:var(--cu);display:block;margin-bottom:10px}
+.lex{display:grid;gap:12px}
+.lx{background:var(--k);padding:14px 16px;box-shadow:0 0 0 3px var(--ln);display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center}
+.lx .f{font:12px/1.7 "Press Start 2P";color:var(--acc)}
+.lx.lk{opacity:.5}.lx.lk .f{color:#4f6058}
+.back{margin-bottom:10px}
+#modal{position:fixed;inset:0;background:rgba(3,10,7,.8);display:none;place-items:center;z-index:9;padding:16px}
+#modal.on{display:grid}
+#modal .frame{max-width:460px}
+@media(max-width:1000px){.tgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"i" "t"}#tinfo{position:static}}
+@media(max-width:820px){.mgrid,.egrid,.pgrid{grid-template-columns:minmax(0,1fr)}.lx{grid-template-columns:minmax(0,1fr);gap:6px}}
+@media(max-width:600px){.dlg{grid-template-columns:minmax(0,1fr)}#mentor{width:64px}#dtx{font-size:22px}.frame{margin:12px 8px 20px}
+ table{font-size:18px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:2px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.6em;color:var(--dim)}}
+@media(prefers-reduced-motion:reduce){.opt.bad{animation:none}.node{transition:none}}
+</style>
+</head>
+<body>
+<div class="hud" id="hud">
+  <span class="lv" id="hLv">LVL 1</span>
+  <div class="xp" title="Erfahrungspunkte"><i id="hXp" style="width:0"></i></div>
+  <span class="sk" id="hSk">0/27 SKILLS</span>
+  <button class="btn g" id="hMenu" style="font-size:9px;padding:8px 10px;min-height:36px">MENÜ</button>
+</div>
+<div class="wrap">
+
+<section class="scr on" id="s-menu">
+  <div class="frame">
+    <div class="mgrid">
+      <div>
+        <h1 class="title">VOLT<br>QUEST</h1>
+        <p class="sub">Elektrotechnik von Null an – bis zum eigenen Projekt.</p>
+        <canvas class="px" id="tcv" width="400" height="225"></canvas>
+      </div>
+      <nav class="mlist" id="mlist" aria-label="Hauptmenü">
+        <button data-go="play">▶ Weiter lernen<small id="mNext">Nächster Skill: Strom</small></button>
+        <button data-go="tree">Skill-Pfad &amp; Projekte<small id="mGoal">Wähle ein Ziel-Projekt</small></button>
+        <button data-go="lab">Labor<small>Erlernte Schaltungen frei testen</small></button>
+        <button data-go="lex">Formel-Lexikon<small>Freigeschaltete Formeln</small></button>
+        <button data-go="snd">Ton: <span id="mSnd">AN</span><small>8-Bit-Piepser</small></button>
+        <button data-go="reset">Neues Spiel<small>Fortschritt löschen</small></button>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="s-tree">
+  <div class="frame">
+    <button class="btn g back" data-back>◀ MENÜ</button>
+    <h2>SKILL-PFAD &amp; PROJEKTE</h2>
+    <div class="chips" id="chips"></div>
+    <div class="legend"><span><i style="background:var(--cu)"></i>erlernt</span><span><i style="box-shadow:inset 0 0 0 3px var(--acc)"></i>verfügbar</span><span><i style="background:#2b3a33"></i>gesperrt</span><span>Farbpunkte = gebraucht für Projekt</span></div>
+    <div class="tgrid">
+      <aside class="info" id="tinfo"></aside>
+      <div id="tscroll"><div id="twrap"><svg id="tsvg" aria-hidden="true"></svg><div id="trows"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="s-lesson">
+  <div class="frame">
+    <div class="ltop">
+      <button class="btn g" id="lBack">◀ ZURÜCK</button>
+      <h2 id="lName" style="margin:0">SKILL</h2>
+      <div class="steps" id="lSteps"><span>1 THEORIE</span><span>2 EXPERIMENT</span><span>3 QUIZ</span></div>
+    </div>
+    <div id="pDlg">
+      <div class="dlg">
+        <canvas id="mentor" width="14" height="14"></canvas>
+        <div><div class="who">AMPI</div><div id="dtx"></div></div>
+      </div>
+      <div class="dnav"><span class="cnt" id="dCnt">1/5</span><span><button class="btn g" id="dSkip">ÜBERSPRINGEN</button><button class="btn" id="dNext">WEITER ▶</button></span></div>
+    </div>
+    <div id="pExp">
+      <div class="egrid">
+        <div><canvas class="px" id="scv" width="400" height="225"></canvas><div class="ros" id="ros"></div></div>
+        <div>
+          <div id="ctls"></div>
+          <div class="task" id="task"><div class="who">AUFGABE</div><div id="tTxt"></div><div class="hint" id="tHint"></div><div class="st" id="tSt">OFFEN</div>
+            <button class="btn g" id="tHintB" style="margin:10px 0 0">TIPP</button></div>
+        </div>
+      </div>
+      <div class="enav"><button class="btn g" id="eBack">◀ THEORIE</button><button class="btn" id="eNext" disabled>ZUM QUIZ ▶</button></div>
+    </div>
+    <div id="pPlan">
+      <div class="pgrid">
+        <div><h3>STÜCKLISTE</h3><table class="stack"><thead><tr><th>Bauteil</th><th>Menge</th><th>Wofür</th></tr></thead><tbody id="bom"></tbody></table></div>
+        <div><h3>BAUPLAN</h3><p style="color:var(--dim);margin-top:0">Hake jeden Schritt ab, wenn du verstanden hast, was zu tun ist.</p><div id="plist"></div></div>
+      </div>
+      <div class="enav"><button class="btn g" id="pBack">◀ BRIEFING</button><button class="btn" id="pNext" disabled>ZUM DESIGN-CHECK ▶</button></div>
+    </div>
+    <div id="pQuiz" class="qbox"></div>
+    <div id="pDone" class="done"></div>
+  </div>
+</section>
+
+<section class="scr" id="s-lab">
+  <div class="frame">
+    <button class="btn g back" data-back>◀ MENÜ</button>
+    <h2>LABOR</h2>
+    <p style="color:var(--dim)">Alle Schaltungen der Skills, die du schon erlernt hast – frei zum Ausprobieren, ohne Aufgabe.</p>
+    <div class="cards" id="labC"></div>
+  </div>
+</section>
+
+<section class="scr" id="s-lex">
+  <div class="frame">
+    <button class="btn g back" data-back>◀ MENÜ</button>
+    <h2>FORMEL-LEXIKON</h2>
+    <div class="lex" id="lexL"></div>
+  </div>
+</section>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="frame">
+  <h3 style="color:var(--red)">FORTSCHRITT LÖSCHEN?</h3>
+  <p>Alle erlernten Skills, Projekte und XP gehen verloren.</p>
+  <button class="btn r" id="mYes">LÖSCHEN</button><button class="btn g" id="mNo">ABBRECHEN</button>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W=400,H=225;
+const C={bg:'#0b2219',grid:'#11301f',cu:'#e08a3c',ink:'#eaf6e4',dim:'#93b9a6',acc:'#ffd23f',red:'#ff5a4e',blu:'#8fe3ff',k:'#06140e',lcd:'#b6f07a',met:'#9aa3a8'};
+let g;
+
+/* ---------- save ---------- */
+const KEY='voltquest.v1';
+let P={learned:[],projects:[],goal:'',sound:true};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.learned))P=Object.assign(P,d);if(!Array.isArray(P.projects))P.projects=[]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+
+/* ---------- sound ---------- */
+let ac=null;
+function beep(f=440,d=.08,v=.05,type='square'){if(!P.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),n=ac.createGain();o.type=type;o.frequency.value=f;n.gain.setValueAtTime(v,ac.currentTime);n.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(n).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const jingle=(a,s=.11)=>a.forEach((f,i)=>setTimeout(()=>beep(f,.14),i*s*1000));
+const boom=()=>{beep(90,.4,.08,'sawtooth');setTimeout(()=>beep(60,.4,.06,'sawtooth'),120)};
+
+/* ---------- format ---------- */
+const nf=(v,d=2)=>(+v).toLocaleString('de-DE',{maximumFractionDigits:d});
+function si(v,u,d=2){const a=Math.abs(v);if(a===0)return'0 '+u;if(a>=1e6)return nf(v/1e6,d)+' M'+u;if(a>=1e3)return nf(v/1e3,d)+' k'+u;if(a>=.9995)return nf(v,d)+' '+u;if(a>=1e-3)return nf(v*1e3,d)+' m'+u;return nf(v*1e6,d)+' µ'+u}
+const E12=[],EX=[];[100,1000].forEach(m=>[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2].forEach(x=>E12.push(Math.round(x*m))));E12.push(10000);
+[100,1000,10000].forEach(m=>[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2].forEach(x=>EX.push(Math.round(x*m))));EX.push(100000);
+const eOpts=E12.map(v=>[v,si(v,'Ω',1)]),xOpts=EX.map(v=>[v,si(v,'Ω',1)]);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- pixel primitives ---------- */
+function R(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function T(s,x,y,c=C.ink,al='left',sz=8){g.font=sz+'px "Press Start 2P"';g.fillStyle=c;g.textAlign=al;g.textBaseline='top';g.fillText(s,Math.round(x),Math.round(y))}
+function circ(cx,cy,r,c){g.fillStyle=c;for(let y=-r;y<=r;y++){const w=Math.floor(Math.sqrt(r*r-y*y));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2+1,1)}}
+function ln(x1,y1,x2,y2,c,w=2){const n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1))||1;g.fillStyle=c;for(let i=0;i<=n;i++)g.fillRect(Math.round(x1+(x2-x1)*i/n-w/2),Math.round(y1+(y2-y1)*i/n-w/2),w,w)}
+function glow(x,y,b,c){if(b<=0)return;for(let i=6;i>0;i--){g.globalAlpha=clamp(b,0,1)*.09;circ(x,y,10+i*6,c)}g.globalAlpha=1}
+function bg(){R(0,0,W,H,C.bg);g.fillStyle=C.grid;for(let x=5;x<W;x+=10)for(let y=5;y<H;y+=10)g.fillRect(x,y,1,1)}
+function seg(a,b,c=C.cu){R(Math.min(a[0],b[0])-1,Math.min(a[1],b[1])-1,Math.abs(a[0]-b[0])+3,Math.abs(a[1]-b[1])+3,c)}
+function wires(p,c){for(let i=0;i<p.length-1;i++)seg(p[i],p[i+1],c)}
+function plen(p){let L=0;for(let i=0;i<p.length-1;i++)L+=Math.abs(p[i+1][0]-p[i][0])+Math.abs(p[i+1][1]-p[i][1]);return L}
+function ppt(p,d){for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],l=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);if(d<=l){const f=l?d/l:0;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}d-=l}return p[p.length-1]}
+function elec(s,k,p,v,dt,c=C.blu){const L=plen(p);v=clamp(v,-160,160);s[k]=(((s[k]||0)+v*dt)%L+L)%L;for(let d=s[k]%16;d<L;d+=16){const q=ppt(p,d);R(q[0]-1,q[1]-1,3,3,c)}}
+function lcd(x,y,txt,al='center',c=C.lcd){g.font='8px "Press Start 2P"';const w=g.measureText(txt).width+8;const x0=al==='center'?x-w/2:al==='right'?x-w:x;R(x0-2,y-2,w+4,15,C.k);R(x0,y,w,11,'#081308');T(txt,x0+4,y+2,c)}
+function battery(x,y,lab){R(x-13,y-14,26,28,C.bg);R(x-1,y-14,3,6,C.cu);R(x-1,y+9,3,6,C.cu);R(x-11,y-8,22,3,C.ink);R(x-6,y+3,12,5,C.ink);T('+',x+9,y-18,C.red);T('-',x+9,y+10,C.blu);if(lab)T(lab,x-16,y-3,C.acc,'right')}
+function resistor(x,y,vert,lab,heat=0,burnt=false){const w=vert?12:32,h=vert?32:12;R(x-w/2-2,y-h/2-2,w+4,h+4,C.k);
+ const hc=clamp(heat,0,1);const body=burnt?'#2b2622':`rgb(${216+Math.round(39*hc)},${185-Math.round(150*hc)},${138-Math.round(110*hc)})`;
+ if(hc>.6&&!burnt)glow(x,y,(hc-.6)*2.2,'#ff6a2a');R(x-w/2,y-h/2,w,h,body);
+ const bands=burnt?[]:['#7a3b10','#1a1a1a','#c0392b','#d4af37'];bands.forEach((b,i)=>vert?R(x-w/2,y-12+i*7,w,3,b):R(x-12+i*7,y-h/2,3,h,b));
+ if(burnt){R(x-3,y-h/2,2,h,'#000');R(x+4,y-3,2,6,'#000')}
+ if(lab)vert?T(lab,x+12,y-4,C.ink):T(lab,x,y-22,C.ink,'center')}
+function lamp(x,y,b,broken){R(x-13,y-13,26,26,C.bg);if(!broken)glow(x,y,b,'#ffe066');circ(x,y,11,C.k);const lv=clamp(b,0,1);
+ circ(x,y,9,broken?'#4a4f4c':`rgb(${80+Math.round(175*lv)},${80+Math.round(166*lv)},${70+Math.round(120*lv)})`);
+ const fc=broken?'#222':lv>.1?'#fff7c2':'#8a7a5a';R(x-5,y-1,3,2,fc);R(x-2,y-3,3,2,fc);R(x+1,y-1,3,2,fc);R(x+4,y-3,2,2,fc);
+ if(broken){R(x-6,y+2,4,1,'#111');R(x-2,y+3,5,1,'#111')}}
+function led(x,y,b,burnt,col=C.red){R(x-12,y-12,24,24,C.bg);const c=burnt?'#2b2622':col;if(!burnt)glow(x,y,b,col);
+ for(let i=0;i<11;i++)R(x-7+i,y-6+i/2,1,12-i,c);R(x+4,y-7,3,14,burnt?'#111':C.ink);
+ if(b>.15&&!burnt){R(x+2,y-14,2,2,C.acc);R(x+5,y-17,2,2,C.acc);R(x+8,y-12,2,2,C.acc);R(x+11,y-15,2,2,C.acc)}}
+function cap(x,y,fill){R(x-14,y-10,28,20,C.bg);R(x-12,y-6,24,3,C.ink);R(x-12,y+3,24,3,C.ink);R(x-1,y-12,3,6,C.cu);R(x-1,y+6,3,6,C.cu);
+ const n=Math.round(clamp(fill,0,1)*5);for(let i=0;i<n;i++){R(x-10+i*5,y-10,2,2,C.red);R(x-10+i*5,y+8,2,2,C.blu)}}
+function ammeter(x,y,txt){circ(x,y,9,C.k);circ(x,y,7,'#1c3b2d');T('A',x+1,y-3,C.acc,'center');if(txt)lcd(x,y+13,txt)}
+function npn(x,y,hot=0,burnt=false){circ(x,y,13,C.k);circ(x,y,11,burnt?'#2b2622':hot>0?'#5a1d14':'#1c3b2d');if(hot>0&&!burnt)glow(x,y,hot,'#ff4a2a');
+ R(x-5,y-8,3,16,C.ink);ln(x-13,y,x-5,y,C.cu);ln(x-3,y-4,x+6,y-12,C.ink);ln(x-3,y+4,x+6,y+12,C.ink);R(x+2,y+8,4,4,C.ink)}
+function chip(x,y,w,h,lab,pins=4){R(x,y,w,h,'#15191a');R(x+2,y+2,w-4,2,'#2a3134');for(let i=0;i<pins;i++){const px=x+8+i*(w-16)/Math.max(1,pins-1);R(px-2,y-5,5,5,C.met);R(px-2,y+h,5,5,C.met)}if(lab)T(lab,x+w/2,y+h/2-4,C.dim,'center')}
+function smoke(s,x,y,dt){s.sm=s.sm||[];if(s.sm.length<40&&Math.random()<dt*25)s.sm.push({x:x+(Math.random()*8-4),y,l:1});
+ s.sm.forEach(p=>{p.y-=dt*22;p.x+=Math.sin(p.y*.2)*.4;p.l-=dt*.7});s.sm=s.sm.filter(p=>p.l>0);
+ s.sm.forEach(p=>{g.globalAlpha=p.l*.7;R(p.x,p.y,4,4,'#8c938f')});g.globalAlpha=1}
+function heat(x,y,n,t){for(let i=0;i<n;i++){const ph=(t*.8+i/n)%1;g.globalAlpha=1-ph;const yy=y-ph*40,xx=x+(i-(n-1)/2)*10+Math.sin(ph*12+i)*3;R(xx,yy,2,5,'#ff8a3c')}g.globalAlpha=1}
+function panel(x0,y0,w,h){R(x0,y0,w,h,'#081308');R(x0,y0+h/2,w,1,'#1d3b1f')}
+function plot(x0,y0,w,h,fn,col){g.fillStyle=col;let py=null;for(let i=0;i<w;i++){const y=Math.round(y0+h/2-clamp(fn(i/w),-1,1)*(h/2-2));const a=py===null?y:py;g.fillRect(x0+i,Math.min(a,y),2,Math.abs(a-y)+2);py=y}}
+function graph(x0,y0,w,h,xl,yl,xt,yt){R(x0,y0,w,h,'#081308');R(x0,y0+h,w,2,C.dim);R(x0,y0,2,h,C.dim);T(yl,x0+4,y0+4,C.dim);T(xl,x0+w-2,y0+h-12,C.dim,'right');
+ xt.forEach(([v,l])=>{R(x0+v*w,y0+h,1,4,C.dim);T(l,x0+v*w,y0+h+6,C.dim,'center')});yt.forEach(([v,l])=>{R(x0-4,y0+h-v*h,4,1,C.dim);T(l,x0-6,y0+h-v*h-3,C.dim,'right')})}
+function gear(cx,cy,r,z,a,col){circ(cx,cy,r-2,col);for(let k=0;k<z;k++){const b=a+k*2*Math.PI/z;R(cx+Math.cos(b)*r-2,cy+Math.sin(b)*r-2,5,5,col)}
+ circ(cx,cy,Math.max(3,r*.55),'#2a2f2c');ln(cx,cy,cx+Math.cos(a)*(r-4),cy+Math.sin(a)*(r-4),C.k,3);circ(cx,cy,3,C.ink)}
+function sun(x,y,b,t){const n=Math.round(b*8);for(let i=0;i<n;i++){const a=i*Math.PI/4+t*.3;ln(x+Math.cos(a)*14,y+Math.sin(a)*14,x+Math.cos(a)*22,y+Math.sin(a)*22,C.acc,3)}circ(x,y,10,b>0?C.acc:'#4a4f4c')}
+function drawSprite(ctx,map,x,y,sc){const pal={k:'#06140e',s:'#c2c8c4',d:'#7d8b84',b:'#29adff',w:'#ffffff',r:'#ff5a4e',y:'#ffd23f',c:'#e08a3c'};
+ map.forEach((row,j)=>[...row].forEach((ch,i)=>{if(pal[ch]){ctx.fillStyle=pal[ch];ctx.fillRect(x+i*sc,y+j*sc,sc,sc)}}))}
+const ROBOT=["......y.......","......k.......","..kkkkkkkkkk..","..kssssssssk..","..ksbbssbbsk..","..ksbwssbwsk..","..kssssssssk..","..ksdrrrrdsk..","..kkkkkkkkkk..","....kcccck....",".kkkccyyccckk.",".ksdcccccccdsk","..k.kcccck.k..","....kk..kk...."];
+const LP=[[40,128],[40,195],[360,195],[360,35],[40,35],[40,102]];
+const LS=[[30,128],[30,195],[190,195],[190,35],[30,35],[30,102]];
+const reset=a=>s=>{s.burnt=false;s._bs=0;s.sm=[];Object.assign(s,a)};
+
+/* ================= SKILLS ================= */
+const S=[
+{id:'strom',name:'Strom',sym:'I',desc:'Was elektrischer Strom ist, wie Elektronen fließen und wie man die Stromstärke berechnet.',req:[],
+ f:'I = Q / t',fd:'Stromstärke I (Ampere) = Ladung Q (Coulomb) pro Zeit t (Sekunden).',
+ talk:['Hallo! Ich bin <b>AMPI</b>, dein Roboter-Mentor. Wir starten ganz bei Null: Was ist eigentlich <b>Strom</b>?',
+ 'Alles besteht aus Atomen. Darin stecken winzige <b>Elektronen</b> – sie tragen eine negative <b>Ladung</b>.',
+ 'In Metallen wie Kupfer können sich manche Elektronen frei bewegen. Wandern sie gemeinsam in eine Richtung, nennen wir das <b>elektrischen Strom</b>.',
+ 'Die Stromstärke <b>I</b> sagt, wie viel Ladung <b>Q</b> pro Zeit <b>t</b> durch den Draht fließt: <b>I = Q / t</b>. Einheit: <b>Ampere (A)</b>.',
+ '1 Ampere heißt: 1 Coulomb pro Sekunde. Das sind rund 6,24 Trillionen Elektronen – jede Sekunde!',
+ 'Kuriosität: Elektronen fließen von − nach +. Die <b>technische Stromrichtung</b> zeigt aber von + nach −. Das wurde festgelegt, bevor man Elektronen kannte.',
+ 'Genug Theorie – ab ins Labor! Die <b>blauen Punkte</b> im Experiment sind Elektronen.'],
+ init:{Q:4,t:4},ctl:[{t:'r',k:'Q',l:'Ladung Q',min:0,max:12,step:.5,u:'C'},{t:'r',k:'t',l:'Zeit t',min:1,max:6,step:1,u:'s'}],
+ task:'Stelle eine Stromstärke von genau <b>2 A</b> ein.',hint:'I = Q / t. Zum Beispiel Q = 8 C und t = 4 s. Es gibt mehrere Lösungen!',
+ calc:s=>{const I=s.Q/s.t;return{I,ro:[['Strom I',si(I,'A')],['Elektronen/s',I?nf(I*6.24,2)+'·10¹⁸':'0']],ok:Math.abs(I-2)<.005}},
+ draw:(s,dt,t,r)=>{bg();wires(LP);elec(s,'o',LP,r.I*30,dt);battery(40,115,'9 V');lamp(360,115,r.I/3);ammeter(200,195,si(r.I,'A'));T('I = Q / t',200,12,C.acc,'center');T('Elektronen: - nach +',200,60,C.blu,'center')},
+ quiz:[{q:'Was ist elektrischer Strom?',o:['Gespeicherte Wärme im Draht','Bewegte elektrische Ladung','Der Druck in einer Leitung','Ein Magnet im Kabel'],a:1,e:'Strom ist die gerichtete Bewegung von Ladungsträgern, meist Elektronen.'},
+  {q:'Durch einen Draht fließen 30 C in 10 s. Wie groß ist I?',o:['0,3 A','300 A','3 A','30 A'],a:2,e:'I = Q / t = 30 C / 10 s = 3 A.'},
+  {q:'Wohin zeigt die technische Stromrichtung?',o:['Von + nach −','Von − nach +','Sie hat keine Richtung','Immer nach oben'],a:0,e:'Technisch von + nach −. Die Elektronen selbst wandern andersherum.'}]},
+
+{id:'spannung',name:'Spannung',sym:'U',desc:'Spannung als Antrieb des Stroms, Volt und die Nennspannung von Bauteilen.',req:['strom'],
+ f:'U in Volt (V)',fd:'Spannung ist der Druckunterschied zwischen zwei Punkten. Gemessen parallel zum Bauteil.',
+ talk:['Strom fließt nicht von allein. Er braucht einen Antrieb: die <b>Spannung U</b>, gemessen in <b>Volt (V)</b>.',
+ 'Stell dir Wasser in einem Rohr vor: Die Spannung ist der <b>Druckunterschied</b> zwischen zwei Punkten. Ohne Druckunterschied fließt nichts.',
+ 'Eine Batterie erzeugt diesen Unterschied zwischen Plus- und Minuspol. Mehr Volt = mehr Antrieb = mehr Strom.',
+ 'Spannung misst man immer <b>zwischen zwei Punkten</b>. Ein Voltmeter wird also <b>parallel</b> zum Bauteil angeschlossen.',
+ 'Jedes Bauteil hat eine <b>Nennspannung</b>. Zu wenig: es läuft schwach. Zu viel: es brennt durch. Probier es aus – vorsichtig!'],
+ init:{U:1.5},ctl:[{t:'r',k:'U',l:'Spannung U',min:0,max:12,step:.5,u:'V'},{t:'b',l:'NEUE LAMPE',a:reset({U:0})}],
+ task:'Die Lampe ist für <b>6 V</b> gebaut. Bring sie zum vollen Leuchten, ohne sie durchzubrennen.',hint:'Die Nennspannung steht an der Lampe: 6 V. Ab etwa 8 V ist Schluss!',
+ calc:s=>{if(s.U>8)s.burnt=true;const I=s.burnt?0:s.U/12,P=s.U*I;return{I,b:P/3,ro:[['Spannung U',si(s.U,'V')],['Strom I',si(I,'A')],['Helligkeit',s.burnt?'KAPUTT':Math.round(P/3*100)+' %']],ok:!s.burnt&&s.U>=5.5&&s.U<=6.5}},
+ draw:(s,dt,t,r)=>{bg();wires(LP);elec(s,'o',LP,r.I*80,dt);battery(40,115,si(s.U,'V'));lamp(360,115,r.b,s.burnt);T('6 V / 0,5 A',346,140,C.dim,'right');ammeter(200,195,si(r.I,'A'));
+  if(s.burnt){smoke(s,360,100,dt);T('DURCHGEBRANNT!',200,90,C.red,'center')}else T('Spannung = Antrieb',200,12,C.acc,'center')},
+ quiz:[{q:'Was treibt den Strom im Stromkreis an?',o:['Der Widerstand','Die Spannung','Das Kabel','Die Lampe'],a:1,e:'Die Spannung ist der Antrieb, wie der Druck in einer Wasserleitung.'},
+  {q:'Wie schließt man ein Voltmeter an?',o:['In Reihe','Parallel zum Bauteil','Gar nicht','Nur an den Pluspol'],a:1,e:'Spannung herrscht zwischen zwei Punkten, also parallel messen.'},
+  {q:'Eine 6-V-Lampe wird an 12 V angeschlossen. Was passiert?',o:['Sie leuchtet schwächer','Nichts','Sie wird überlastet und brennt durch','Sie wird kälter'],a:2,e:'Doppelte Spannung bedeutet viel zu viel Strom und Leistung.'}]},
+
+{id:'widerstand',name:'Widerstand',sym:'R',desc:'Warum Materialien den Strom bremsen und wie Länge, Querschnitt und Material den Widerstand bestimmen.',req:['spannung'],
+ f:'R = ρ · L / A',fd:'Widerstand in Ohm (Ω). Länger = mehr Widerstand, dicker = weniger. ρ ist die Materialkonstante.',
+ talk:['Warum fließt nicht unendlich viel Strom? Weil jedes Material bremst. Das nennen wir <b>Widerstand R</b>, Einheit <b>Ohm (Ω)</b>.',
+ 'Elektronen stoßen im Material ständig mit Atomen zusammen. Mehr Zusammenstöße = größerer Widerstand. Dabei entsteht Wärme.',
+ 'Ein Draht hat einen umso größeren Widerstand, je <b>länger</b> und je <b>dünner</b> er ist: <b>R = ρ · L / A</b>.',
+ '<b>ρ</b> (rho) hängt vom Material ab. Kupfer leitet super (0,0178), Eisen schlechter (0,1), Konstantan bremst stark (0,49) – in Ω·mm²/m.',
+ 'Deine Aufgabe: Bau einen Draht mit <b>10 Ω</b> – zum Beispiel für ein kleines Heizelement.'],
+ init:{m:0,L:10,A:1},ctl:[{t:'s',k:'m',l:'Material',o:[[0,'Kupfer (0,0178)'],[1,'Eisen (0,1)'],[2,'Konstantan (0,49)']]},{t:'r',k:'L',l:'Länge L',min:1,max:50,step:1,u:'m'},{t:'r',k:'A',l:'Querschnitt A',min:.1,max:2.5,step:.1,u:'mm²'}],
+ task:'Baue einen Draht mit <b>10 Ω</b> (±0,5 Ω).',hint:'Konstantan mit 10 m Länge und 0,5 mm² ergibt 9,8 Ω.',
+ calc:s=>{const rho=[.0178,.1,.49][s.m],Rr=rho*s.L/s.A,I=1.5/Rr;return{Rr,I,ro:[['Widerstand R',si(Rr,'Ω')],['Strom bei 1,5 V',si(I,'A')]],ok:Math.abs(Rr-10)<=.5}},
+ draw:(s,dt,t,r)=>{bg();wires([[40,128],[40,195],[360,195],[360,35],[290,35]]);wires([[110,35],[40,35],[40,102]]);
+  const col=['#e08a3c','#9aa3a8','#d9b3c4'][s.m],th=Math.max(1,Math.round(s.A*1.4)),n=Math.round(s.L/2.5)+2;g.strokeStyle=col;g.lineWidth=th;g.beginPath();g.moveTo(110,35);
+  for(let i=0;i<=n;i++)g.lineTo(110+i*180/n,35+(i%2?-10:10)*(i&&i<n?1:0));g.stroke();
+  elec(s,'o',LP,r.I*15,dt);battery(40,115,'1,5 V');ammeter(200,195,si(r.I,'A'));T(['KUPFER','EISEN','KONSTANTAN'][s.m],200,62,col,'center');lcd(200,82,'R = '+si(r.Rr,'Ω'));T('R = ρ·L/A',200,10,C.acc,'center')},
+ quiz:[{q:'Ein Draht wird doppelt so lang. Was passiert mit R?',o:['Halbiert sich','Bleibt gleich','Verdoppelt sich','Vervierfacht sich'],a:2,e:'R ist proportional zur Länge L.'},
+  {q:'Welcher Draht hat den kleineren Widerstand?',o:['Dünn und lang','Dick und kurz','Dünn und kurz','Alle gleich'],a:1,e:'Großer Querschnitt A und kleine Länge L ergeben kleinen R.'},
+  {q:'In welcher Einheit misst man den Widerstand?',o:['Volt','Watt','Ampere','Ohm'],a:3,e:'Ohm, Zeichen Ω, benannt nach Georg Simon Ohm.'}]},
+
+{id:'ohm',name:'Ohmsches Gesetz',sym:'URI',desc:'Die wichtigste Formel: U = R · I. Mit Kennlinie im Diagramm.',req:['widerstand'],
+ f:'U = R · I',fd:'Daraus folgt I = U / R und R = U / I. Merkhilfe: URI-Dreieck.',
+ talk:['Jetzt kommt die wichtigste Formel der Elektrotechnik: das <b>Ohmsche Gesetz</b>.',
+ '<b>U = R · I</b>. Umgestellt: <b>I = U / R</b> und <b>R = U / I</b>.',
+ 'Doppelte Spannung → doppelter Strom. Doppelter Widerstand → halber Strom.',
+ 'Im Diagramm siehst du die <b>Kennlinie</b>: eine Gerade durch den Nullpunkt. Je steiler sie ist, desto kleiner ist R.',
+ 'Merkhilfe: das <b>URI-Dreieck</b>. U oben, R und I unten. Halte die gesuchte Größe zu – der Rest ist die Formel.'],
+ init:{U:6,R:200},ctl:[{t:'r',k:'U',l:'Spannung U',min:0,max:24,step:.5,u:'V'},{t:'r',k:'R',l:'Widerstand R',min:10,max:1000,step:10,u:'Ω'}],
+ task:'Stelle bei <b>U = 12 V</b> einen Strom von <b>50 mA</b> ein. Das gelbe Kreuz im Diagramm ist dein Ziel.',hint:'R = U / I = 12 V / 0,05 A = …',
+ calc:s=>{const I=s.U/s.R;return{I,ro:[['Strom I',si(I,'A')],['U / R',nf(s.U)+' V / '+nf(s.R,0)+' Ω']],ok:s.U===12&&Math.abs(I-.05)<.0005}},
+ draw:(s,dt,t,r)=>{bg();wires(LS);elec(s,'o',LS,r.I*400,dt);battery(30,115,si(s.U,'V'));resistor(110,35,false,si(s.R,'Ω'));ammeter(110,195,si(r.I,'A'));
+  const x0=232,y0=26,w=150,h=160;graph(x0,y0,w,h,'U','I',[[0,'0'],[.5,'12'],[1,'24']],[[.5,'100m'],[1,'200m']]);
+  const ue=Math.min(24,.2*s.R);g.fillStyle=C.cu;for(let u=0;u<=ue;u+=.08)g.fillRect(Math.round(x0+u/24*w),Math.round(y0+h-(u/s.R)/.2*h),2,2);
+  const tx=x0+.5*w,ty=y0+h-.25*h;R(tx-4,ty,9,1,C.acc);R(tx,ty-4,1,9,C.acc);
+  if(r.I<=.2){circ(x0+s.U/24*w,y0+h-r.I/.2*h,3,C.blu)}T('U = R · I',110,72,C.acc,'center')},
+ quiz:[{q:'U = 10 V, R = 5 Ω. Wie groß ist I?',o:['50 A','2 A','0,5 A','15 A'],a:1,e:'I = U / R = 10 V / 5 Ω = 2 A.'},
+  {q:'R wird verdoppelt, U bleibt gleich. Was passiert mit I?',o:['I halbiert sich','I verdoppelt sich','I bleibt gleich','I wird null'],a:0,e:'I = U / R: doppelter Nenner, halber Strom.'},
+  {q:'Wie berechnet man den Widerstand?',o:['R = U · I','R = I / U','R = U / I','R = U + I'],a:2,e:'Aus U = R · I folgt R = U / I.'}]},
+
+{id:'leistung',name:'Leistung',sym:'P',desc:'Wie viel Energie pro Sekunde umgesetzt wird – und warum Bauteile heiß werden.',req:['ohm'],
+ f:'P = U · I',fd:'Leistung in Watt (W). Auch P = I² · R = U² / R.',
+ talk:['Strom verrichtet Arbeit: Licht, Wärme, Bewegung. Wie viel pro Sekunde, sagt die <b>Leistung P</b> in <b>Watt (W)</b>.',
+ '<b>P = U · I</b>. Mit dem Ohmschen Gesetz auch: <b>P = I² · R</b> oder <b>P = U² / R</b>.',
+ 'Jeder Widerstand macht aus Leistung Wärme. Deshalb hat er eine <b>Belastbarkeit</b> – bei kleinen Bauteilen typisch <b>0,25 W</b>.',
+ 'Wird es mehr, glüht er und raucht ab. An U² / R siehst du: doppelte Spannung = <b>vierfache</b> Leistung!',
+ 'Mission: Lass den Widerstand kräftig arbeiten (0,2 bis 0,25 W), aber brenn ihn nicht durch.'],
+ init:{U:2,R:100},ctl:[{t:'r',k:'U',l:'Spannung U',min:0,max:12,step:.1,u:'V'},{t:'r',k:'R',l:'Widerstand R',min:10,max:470,step:10,u:'Ω'},{t:'b',l:'NEUER WIDERSTAND',a:reset({U:0})}],
+ task:'Erreiche eine Leistung zwischen <b>0,2 W</b> und <b>0,25 W</b>, ohne den Widerstand zu zerstören.',hint:'P = U² / R. Bei R = 100 Ω braucht es knapp 5 V.',
+ calc:s=>{let P=s.U*s.U/s.R;if(P>.3)s.burnt=true;const I=s.burnt?0:s.U/s.R;P=s.burnt?0:P;return{I,P,ro:[['Leistung P',s.burnt?'KAPUTT':si(P,'W',3)],['Strom I',si(I,'A')],['Belastbarkeit','0,25 W']],ok:!s.burnt&&P>=.2&&P<=.25}},
+ draw:(s,dt,t,r)=>{bg();wires(LP);elec(s,'o',LP,r.I*900,dt);battery(40,115,si(s.U,'V'));resistor(200,35,false,'',r.P/.3,s.burnt);ammeter(200,195,si(r.I,'A'));
+  const bx=120,by=90,bw=160;R(bx-3,by-3,bw+6,18,C.k);const f=clamp(r.P/.3,0,1);R(bx,by,bw*f,12,f<.66?C.lcd:f<.84?C.acc:C.red);R(bx+bw*.833,by-6,2,24,C.ink);T('MAX',bx+bw*.833,by+20,C.ink,'center');T('P-METER',bx,by-14,C.dim);
+  if(s.burnt){smoke(s,200,25,dt);T('ABGERAUCHT!',200,140,C.red,'center')}},
+ quiz:[{q:'Ein Wasserkocher: 230 V und 8 A. Welche Leistung?',o:['1840 W','238 W','28,75 W','222 W'],a:0,e:'P = U · I = 230 V · 8 A = 1840 W.'},
+  {q:'Der Strom durch einen Widerstand verdoppelt sich. Die Leistung …',o:['verdoppelt sich','bleibt gleich','vervierfacht sich','halbiert sich'],a:2,e:'P = I² · R: 2² = 4-fach.'},
+  {q:'Was passiert mit der Leistung in einem Widerstand?',o:['Sie wird zu Wärme','Sie wird gespeichert','Sie verschwindet','Sie wird zu Spannung'],a:0,e:'Ein Widerstand wandelt elektrische Energie in Wärme um.'}]},
+
+{id:'reihe',name:'Reihenschaltung',sym:'R+R',desc:'Bauteile hintereinander: ein Weg, gleicher Strom, Spannung teilt sich.',req:['ohm'],
+ f:'Rges = R1 + R2',fd:'Der Strom ist überall gleich. U = U1 + U2.',
+ talk:['Selten gibt es nur ein Bauteil. Zwei Widerstände <b>hintereinander</b> bilden eine <b>Reihenschaltung</b>.',
+ 'In einer Reihe gibt es nur <b>einen Weg</b>. Deshalb ist der <b>Strom überall gleich groß</b>.',
+ 'Die Widerstände addieren sich: <b>Rges = R1 + R2</b>.',
+ 'Die Spannung teilt sich auf: <b>U = U1 + U2</b>. Am größeren Widerstand fällt mehr Spannung ab.',
+ 'Nachteil: Fällt ein Bauteil aus, ist der ganze Kreis unterbrochen – wie bei alten Lichterketten.'],
+ init:{r1:330,r2:330},ctl:[{t:'s',k:'r1',l:'R1',o:eOpts},{t:'s',k:'r2',l:'R2',o:eOpts}],
+ task:'An 12 V soll ein Strom von <b>12 mA</b> (±0,3 mA) fließen. Wähle R1 und R2.',hint:'Rges = U / I = 12 V / 0,012 A = 1000 Ω. Welche zwei Werte ergeben zusammen etwa 1 kΩ?',
+ calc:s=>{const Rg=s.r1+s.r2,I=12/Rg;return{I,U1:I*s.r1,U2:I*s.r2,ro:[['Rges',si(Rg,'Ω')],['Strom I',si(I,'A')],['U1 + U2',nf(I*s.r1)+' + '+nf(I*s.r2)+' V']],ok:Math.abs(I-.012)<=.0003}},
+ draw:(s,dt,t,r)=>{bg();wires(LP);elec(s,'o',LP,r.I*4000,dt);battery(40,115,'12 V');resistor(150,35,false,'R1');resistor(270,35,false,'R2');
+  lcd(150,52,'U1 '+si(r.U1,'V'));lcd(270,52,'U2 '+si(r.U2,'V'));ammeter(200,195,si(r.I,'A'));T('Ein Weg: I überall gleich',200,110,C.dim,'center')},
+ quiz:[{q:'R1 = 100 Ω und R2 = 220 Ω in Reihe. Rges = ?',o:['68,75 Ω','320 Ω','120 Ω','22 000 Ω'],a:1,e:'In Reihe addieren: 100 + 220 = 320 Ω.'},
+  {q:'Was ist in einer Reihenschaltung überall gleich?',o:['Die Spannung','Der Widerstand','Der Strom','Die Leistung'],a:2,e:'Es gibt nur einen Weg, also fließt überall derselbe Strom.'},
+  {q:'In einer Reihe aus Lampen geht eine kaputt. Was passiert?',o:['Alle gehen aus','Die anderen leuchten heller','Nichts','Nur die Nachbarn gehen aus'],a:0,e:'Der einzige Weg ist unterbrochen, also fließt kein Strom mehr.'}]},
+
+{id:'parallel',name:'Parallelschaltung',sym:'R||R',desc:'Bauteile nebeneinander: mehrere Wege, gleiche Spannung, Ströme addieren sich.',req:['ohm'],
+ f:'1/Rges = 1/R1 + 1/R2',fd:'Gleiche Spannung an allen Zweigen. Iges = I1 + I2.',
+ talk:['Jetzt nebeneinander: In der <b>Parallelschaltung</b> hat der Strom <b>mehrere Wege</b>.',
+ 'An allen Zweigen liegt <b>dieselbe Spannung</b>. Jeder Zweig zieht seinen eigenen Strom: <b>I1 = U / R1</b>, <b>I2 = U / R2</b>.',
+ 'Die Ströme addieren sich: <b>Iges = I1 + I2</b>. Mehr Wege = mehr Gesamtstrom.',
+ 'Darum ist der Gesamtwiderstand <b>kleiner</b> als der kleinste Einzelwiderstand: <b>1/Rges = 1/R1 + 1/R2</b>.',
+ 'So sind die Steckdosen bei dir zu Hause geschaltet: Jedes Gerät bekommt die vollen 230 V.'],
+ init:{r1:2200,r2:2200},ctl:[{t:'s',k:'r1',l:'R1',o:eOpts},{t:'s',k:'r2',l:'R2',o:eOpts}],
+ task:'Erreiche einen Gesamtwiderstand von <b>500 Ω</b> (±20 Ω).',hint:'Zwei gleiche Widerstände parallel ergeben genau die Hälfte.',
+ calc:s=>{const I1=12/s.r1,I2=12/s.r2,Rg=1/(1/s.r1+1/s.r2);return{I1,I2,ro:[['Rges',si(Rg,'Ω')],['I1 + I2',si(I1,'A')+' + '+si(I2,'A')],['Iges',si(I1+I2,'A')]],ok:Math.abs(Rg-500)<=20}},
+ draw:(s,dt,t,r)=>{bg();const p1=[[40,128],[40,195],[200,195],[200,35],[40,35],[40,102]],p2=[[40,128],[40,195],[340,195],[340,35],[40,35],[40,102]];wires(p2);wires(p1);
+  elec(s,'a',p1,r.I1*3000,dt);elec(s,'b',p2,r.I2*3000,dt);battery(40,115,'12 V');resistor(200,115,true,'R1');resistor(340,115,true,'');T('R2',328,111,C.ink,'right');
+  lcd(270,62,'I1 '+si(r.I1,'A'));lcd(270,160,'I2 '+si(r.I2,'A'));ammeter(120,195,si(r.I1+r.I2,'A'));T('Gleiche Spannung an allen Zweigen',200,12,C.acc,'center')},
+ quiz:[{q:'Zwei Widerstände mit je 100 Ω parallel. Rges = ?',o:['200 Ω','100 Ω','50 Ω','0 Ω'],a:2,e:'Gleiche Widerstände parallel: R / 2 = 50 Ω.'},
+  {q:'Was ist in einer Parallelschaltung an allen Zweigen gleich?',o:['Der Strom','Die Spannung','Der Widerstand','Nichts'],a:1,e:'Alle Zweige hängen an denselben zwei Punkten, also gleiche Spannung.'},
+  {q:'Rges einer Parallelschaltung ist immer …',o:['größer als der größte Einzelwiderstand','gleich der Summe','kleiner als der kleinste Einzelwiderstand','genau der Mittelwert'],a:2,e:'Jeder zusätzliche Weg senkt den Gesamtwiderstand.'}]},
+
+{id:'kondensator',name:'Kondensator',sym:'C',desc:'Ladung speichern, Lade-Kurve und die Zeitkonstante τ = R · C.',req:['ohm'],live:true,
+ f:'τ = R · C',fd:'Zeitkonstante. Nach 1 τ: 63 % geladen, nach 5 τ: praktisch voll. Kapazität in Farad (F).',
+ talk:['Der <b>Kondensator</b> speichert Ladung – wie ein winziger, superschneller Akku.',
+ 'Er besteht aus zwei Platten mit einem Isolator dazwischen. Seine Größe heißt <b>Kapazität C</b>, Einheit <b>Farad (F)</b>. Üblich sind µF.',
+ 'Lädst du ihn über einen Widerstand, steigt die Spannung nicht sofort, sondern in einer <b>Kurve</b>: erst schnell, dann immer langsamer.',
+ 'Das Tempo bestimmt die <b>Zeitkonstante τ = R · C</b>. Nach 1 τ ist er zu <b>63 %</b> geladen, nach 5 τ praktisch voll.',
+ 'Damit baut man Timer, Blinklichter, Filter – und puffert Stromspitzen. Probier’s aus!'],
+ init:{r:4700,c:47,uc:0,ch:0,h:[],ht:0},ctl:[{t:'s',k:'r',l:'Widerstand R',o:[1000,4700,10000,22000,47000,100000].map(v=>[v,si(v,'Ω',1)])},{t:'s',k:'c',l:'Kapazität C',o:[10,22,47,100,220,470].map(v=>[v,v+' µF'])},
+  {t:'b',l:'LADEN',a:s=>{s.ch=1;s.fr=s.uc<.5}},{t:'b',l:'ENTLADEN',a:s=>{s.ch=0}}],
+ task:'Stelle <b>τ = 1 s</b> (±5 %) ein und lade den leeren Kondensator auf mindestens <b>63 %</b>.',hint:'τ = R · C. 10 kΩ · 100 µF = 10 000 · 0,0001 = 1 s. Erst entladen, dann laden!',
+ calc:s=>{const tau=s.r*s.c*1e-6,ok1=Math.abs(tau-1)<=.05;if(ok1&&s.fr&&s.ch&&s.uc>=3.15)s.seen=1;return{tau,ro:[['τ = R · C',si(tau,'s')],['U am C',nf(s.uc)+' V ('+Math.round(s.uc/5*100)+' %)']],ok:!!s.seen}},
+ draw:(s,dt,t,r)=>{const tau=s.r*s.c*1e-6,Ut=s.ch?5:0;s.uc=Ut+(s.uc-Ut)*Math.exp(-dt/tau);s.ht+=dt;if(s.ht>.05){s.ht=0;s.h.push(s.uc);if(s.h.length>120)s.h.shift()}
+  bg();wires(LS);elec(s,'o',LS,((s.ch?5:0)-s.uc)/s.r*30000,dt);battery(30,115,'5 V');resistor(110,35,false,si(s.r,'Ω'));cap(190,115,s.uc/5);T(s.c+'µF',178,135,C.ink,'right');
+  T(s.ch?'LADEN':'ENTLADEN',110,80,s.ch?C.acc:C.blu,'center');
+  const x0=232,y0=26,w=150,h=160;graph(x0,y0,w,h,'t','U',[[0,'0'],[.5,'3s'],[1,'6s']],[[.63,'63%'],[1,'5V']]);
+  for(let x=0;x<w;x+=6)R(x0+x,y0+h-.63*h,3,1,C.acc);g.fillStyle=C.blu;s.h.forEach((u,i)=>g.fillRect(x0+i*w/120,Math.round(y0+h-u/5*h),2,2));
+  T('τ='+si(tau,'s'),x0+w-4,y0+6,C.acc,'right')},
+ quiz:[{q:'Wie berechnet man die Zeitkonstante?',o:['τ = R / C','τ = R · C','τ = U · C','τ = C / R'],a:1,e:'τ = R · C, in Sekunden, wenn R in Ω und C in F.'},
+  {q:'Nach wie vielen τ ist ein Kondensator praktisch voll geladen?',o:['1 τ','2 τ','5 τ','100 τ'],a:2,e:'Nach 5 τ sind über 99 % erreicht.'},
+  {q:'In welcher Einheit misst man die Kapazität?',o:['Farad','Henry','Ohm','Tesla'],a:0,e:'Farad (F). Übliche Werte liegen im µF-Bereich.'}]},
+
+{id:'led',name:'LED & Diode',sym:'LED',desc:'Dioden leiten nur in eine Richtung. LEDs richtig anschließen: Flussspannung und Vorwiderstand.',req:['leistung'],
+ f:'R = (U − U_F) / I',fd:'Vorwiderstand für eine LED. Rote LED: U_F ≈ 2 V, I ≈ 20 mA.',
+ talk:['LEDs sind überall – aber empfindlich! Eine LED ist eine <b>Diode</b>: Sie leitet nur in <b>eine Richtung</b>, wie ein Ventil.',
+ 'Eine rote LED braucht etwa <b>2 V</b> (Flussspannung U_F) und verträgt rund <b>20 mA</b>.',
+ 'Direkt an 9 V schießt der Strom hoch – <b>Puff</b>. Deshalb braucht sie einen <b>Vorwiderstand</b>.',
+ 'Der Widerstand übernimmt die restliche Spannung: <b>R = (U − U_F) / I</b>.',
+ 'Rechne erst, dann wähle einen passenden Wert aus der echten <b>E12-Reihe</b>. Ersatz-LEDs hab ich genug …'],
+ init:{r:1000},ctl:[{t:'s',k:'r',l:'Vorwiderstand R',o:eOpts},{t:'b',l:'NEUE LED',a:reset({r:1000})}],
+ task:'Lass die LED an <b>9 V</b> hell leuchten: <b>15 bis 20 mA</b>. Über 25 mA brennt sie durch!',hint:'R = (9 V − 2 V) / 0,02 A = 350 Ω. Nimm den nächstgrößeren E12-Wert.',
+ calc:s=>{let I=(9-2)/s.r;if(I>.025)s.burnt=true;if(s.burnt)I=0;return{I,ro:[['Strom I',s.burnt?'KAPUTT':si(I,'A')],['U am R',s.burnt?'-':'7 V'],['P im R',si(7*I,'W',3)]],ok:!s.burnt&&I>=.015&&I<=.02}},
+ draw:(s,dt,t,r)=>{bg();wires(LP);elec(s,'o',LP,r.I*3500,dt);battery(40,115,'9 V');resistor(140,35,false,si(s.r,'Ω'));led(270,35,r.I/.02,s.burnt);T('U_F 2 V',270,52,C.dim,'center');ammeter(200,195,si(r.I,'A'));
+  if(s.burnt){smoke(s,270,25,dt);T('PUFF! LED KAPUTT',200,110,C.red,'center')}else T('R = (U - U_F) / I',200,110,C.acc,'center')},
+ quiz:[{q:'Warum braucht eine LED einen Vorwiderstand?',o:['Damit sie heller wird','Um den Strom zu begrenzen','Damit sie blinkt','Für die Farbe'],a:1,e:'Ohne Widerstand steigt der Strom zu stark an und zerstört die LED.'},
+  {q:'5 V, U_F = 2 V, I = 20 mA. Welcher Vorwiderstand?',o:['250 Ω','100 Ω','150 Ω','350 Ω'],a:2,e:'R = (5 − 2) V / 0,02 A = 150 Ω.'},
+  {q:'Was passiert, wenn man eine LED falsch herum einbaut?',o:['Sie leuchtet blau','Sie leuchtet nicht','Sie leuchtet doppelt','Sie wird zum Widerstand'],a:1,e:'Eine Diode sperrt in Gegenrichtung, also fließt kein Strom.'}]},
+
+{id:'teiler',name:'Spannungsteiler',sym:'U÷',desc:'Aus einer großen Spannung eine kleinere machen – mit zwei Widerständen.',req:['reihe'],
+ f:'Uaus = Uein · R2/(R1+R2)',fd:'Spannung am unteren Widerstand R2 eines Spannungsteilers.',
+ talk:['Ein Klassiker: Du hast 9 V, aber dein Mikrocontroller-Eingang verträgt nur <b>3,3 V</b>. Die Lösung: ein <b>Spannungsteiler</b>.',
+ 'Das ist einfach eine Reihenschaltung aus R1 und R2. Die Spannung teilt sich im <b>Verhältnis</b> der Widerstände.',
+ 'Am Abgriff zwischen beiden misst du: <b>Uaus = Uein · R2 / (R1 + R2)</b>.',
+ 'Gleiche Widerstände → genau die Hälfte. Ist R2 viel kleiner als R1, bleibt nur wenig Spannung übrig.',
+ 'Wähle R1 und R2 aus der <b>E12-Reihe</b> – genau diese Werte kannst du im Laden kaufen.'],
+ init:{r1:1000,r2:1000},ctl:[{t:'s',k:'r1',l:'R1 (oben)',o:eOpts},{t:'s',k:'r2',l:'R2 (unten)',o:eOpts}],
+ task:'Versorge den 3,3-V-Chip: <b>Uaus</b> muss zwischen <b>3,2 V</b> und <b>3,4 V</b> liegen.',hint:'Du brauchst R2 / (R1 + R2) ≈ 0,37. Probiere z. B. R1 = 1,8 kΩ mit R2 = 1 kΩ.',
+ calc:s=>{const U=9*s.r2/(s.r1+s.r2);return{U,I:9/(s.r1+s.r2),ro:[['Uaus',si(U,'V')],['Verhältnis',nf(s.r2/(s.r1+s.r2),3)]],ok:U>=3.2&&U<=3.4}},
+ draw:(s,dt,t,r)=>{bg();const p=[[40,128],[40,195],[250,195],[250,35],[40,35],[40,102]];wires(p);wires([[250,115],[300,115]]);wires([[250,195],[340,195],[340,140]]);
+  elec(s,'o',p,r.I*5000,dt);battery(40,115,'9 V');resistor(250,72,true,'R1');resistor(250,158,true,'R2');
+  chip(300,90,80,50,'');T('3V3',340,96,C.dim,'center');
+  const st=r.U>3.6?'HEISS':r.U<3?'AUS':r.U>=3.2&&r.U<=3.4?'OK':'??';R(312,110,56,16,'#081308');T(st,340,114,st==='OK'?C.lcd:st==='HEISS'?C.red:C.acc,'center');
+  if(r.U>3.6)smoke(s,340,84,dt);lcd(150,110,'Uaus '+si(r.U,'V'));T('Uaus = Uein·R2/(R1+R2)',200,12,C.acc,'center')},
+ quiz:[{q:'R1 = R2. Wie groß ist Uaus bei Uein = 10 V?',o:['10 V','5 V','2,5 V','0 V'],a:1,e:'Gleiches Verhältnis: die Hälfte, also 5 V.'},
+  {q:'Uein = 9 V, R1 = 2 kΩ, R2 = 1 kΩ. Uaus = ?',o:['6 V','4,5 V','3 V','1 V'],a:2,e:'9 V · 1 / (2 + 1) = 3 V.'},
+  {q:'Was ist ein Spannungsteiler eigentlich?',o:['Eine Parallelschaltung','Eine Reihenschaltung mit Abgriff','Ein Transformator','Eine Batterie'],a:1,e:'Zwei Widerstände in Reihe, die Spannung wird in der Mitte abgegriffen.'}]},
+
+{id:'kirchhoff',name:'Kirchhoff',sym:'ΣI',desc:'Knoten- und Maschenregel: die zwei Gesetze, mit denen man jede Schaltung lösen kann.',req:['reihe','parallel'],
+ f:'Σ I = 0  ·  Σ U = 0',fd:'Knotenregel: Ströme hinein = Ströme hinaus. Maschenregel: Spannungen im Kreis summieren sich zu null.',
+ talk:['Zeit für zwei Gesetze, mit denen du <b>jede</b> Schaltung knacken kannst: die <b>Kirchhoffschen Regeln</b>.',
+ '<b>Knotenregel:</b> In einem Verzweigungspunkt geht keine Ladung verloren. Was hineinfließt, muss hinaus: <b>Σ I = 0</b>.',
+ 'Ströme hinein zählen wir positiv, Ströme hinaus negativ. Die Summe ist immer null.',
+ '<b>Maschenregel:</b> Gehst du einmal im Kreis durch eine Schaltung, ist die Summe aller Spannungen ebenfalls null: <b>Σ U = 0</b>.',
+ 'Im Experiment zeigen die <b>gelben Punkte</b> die technische Stromrichtung. Finde den fehlenden Strom I4!'],
+ init:{x:0},ctl:[{t:'r',k:'x',l:'I4 (+ hinein / − hinaus)',min:-5,max:5,step:.5,u:'A'}],
+ task:'Der Knoten ist im Ungleichgewicht. Stelle <b>I4</b> so ein, dass die Knotenregel erfüllt ist.',hint:'Hinein: 3 A + 1,5 A. Hinaus: 2 A. Der Rest muss bei I4 hinaus, also negativ.',
+ calc:s=>{const sum=3+1.5-2+s.x;return{sum,ro:[['Σ I',(sum>0?'+':'')+nf(sum)+' A'],['I4',(s.x>0?'+':'')+nf(s.x)+' A']],ok:Math.abs(sum)<1e-9}},
+ draw:(s,dt,t,r)=>{bg();const cx=200,cy=115;wires([[30,cy],[370,cy]]);wires([[cx,20],[cx,215]]);
+  elec(s,'a',[[30,cy],[cx,cy]],60,dt,C.acc);elec(s,'b',[[cx,20],[cx,cy]],30,dt,C.acc);elec(s,'c',[[cx,cy],[370,cy]],40,dt,C.acc);elec(s,'d',[[cx,215],[cx,cy]],s.x*20,dt,C.acc);
+  const ok=Math.abs(r.sum)<1e-9;if(!ok){g.globalAlpha=.4+.3*Math.sin(t*8);circ(cx,cy,14,C.red);g.globalAlpha=1}circ(cx,cy,6,ok?C.lcd:C.red);
+  lcd(80,92,'I1 3 A rein');lcd(255,28,'I2 1,5 A rein','left');lcd(320,92,'I3 2 A raus');lcd(255,190,'I4 '+(s.x>=0?nf(s.x)+' A rein':nf(-s.x)+' A raus'),'left');
+  lcd(60,190,'Σ = '+nf(r.sum)+' A','center',ok?C.lcd:C.red)},
+ quiz:[{q:'In einen Knoten fließen 5 A hinein, 2 A fließen über einen Draht hinaus. Was fließt im zweiten Draht?',o:['7 A hinaus','3 A hinaus','3 A hinein','2 A hinaus'],a:1,e:'5 A − 2 A = 3 A müssen noch hinaus.'},
+  {q:'12-V-Batterie, zwei Widerstände in Reihe. An R1 liegen 7 V. Und an R2?',o:['19 V','7 V','5 V','12 V'],a:2,e:'Maschenregel: 12 V = 7 V + U2, also U2 = 5 V.'},
+  {q:'Worauf beruht die Knotenregel?',o:['Ladung geht nicht verloren','Strom wird im Knoten verbraucht','Spannung ist überall gleich','Auf Magnetismus'],a:0,e:'Ladungserhaltung: Im Knoten kann sich keine Ladung ansammeln.'}]},
+
+{id:'loeten',name:'Löten',sym:'Sn',desc:'Bauteile dauerhaft verbinden: Temperatur, Zeit, Ablauf und gute von schlechten Lötstellen unterscheiden.',req:['leistung'],
+ f:'≈ 350 °C · 2–4 s',fd:'Bleifreies Lot schmilzt bei ca. 217–227 °C. Lötspitze auf 330–370 °C, Pad und Draht 1–2 s vorheizen, dann Zinn zuführen.',
+ talk:['Auf dem Steckbrett hält alles nur lose. Für ein echtes Projekt musst du <b>löten</b>: Metall wird mit flüssigem Zinn verbunden.',
+ 'Bleifreies <b>Lötzinn</b> schmilzt bei etwa <b>220 °C</b>. Die Lötspitze stellt man auf rund <b>350 °C</b>, damit genug Wärme ins Bauteil fließt.',
+ 'Der Ablauf: Spitze an <b>Pad und Draht</b> halten, 1–2 s vorheizen, Zinn an die Stelle (nicht an die Spitze!) führen, Zinn weg, Kolben weg, nicht wackeln.',
+ 'Zu kalt oder zu kurz: eine matte, kugelige <b>kalte Lötstelle</b> – sie hält schlecht und leitet unzuverlässig. Zu heiß oder zu lang: Flussmittel verbrennt, Pads lösen sich.',
+ 'Eine gute Lötstelle glänzt und hat die Form eines kleinen <b>Vulkans</b>. Und: Dämpfe absaugen, Kolben immer in die Ablage!'],
+ init:{T:250,t:1,q:'',an:0},ctl:[{t:'r',k:'T',l:'Lötspitze',min:200,max:450,step:10,u:'°C'},{t:'r',k:'t',l:'Heizzeit',min:1,max:8,step:.5,u:'s'},
+  {t:'b',l:'LÖTEN!',a:s=>{s.an=0;s.sm=[];s.q=s.T<300||s.t<2?'KALT':s.T>400||s.t>5?'VERBRANNT':'PERFEKT'}}],
+ task:'Löte eine <b>perfekte Lötstelle</b>: glänzend, vulkanförmig, Pad intakt.',hint:'Etwa 350 °C und 2 bis 4 Sekunden Heizzeit.',
+ calc:s=>({ro:[['Spitze',s.T+' °C'],['Heizzeit',nf(s.t)+' s'],['Ergebnis',s.q||'—']],ok:s.q==='PERFEKT'}),
+ draw:(s,dt,t,r)=>{bg();s.an=Math.min(1,s.an+dt*1.5);const hot=clamp((s.T-200)/250,0,1);
+  R(60,150,280,18,'#2f6b3a');R(60,150,280,3,'#3f8a4c');R(165,144,70,7,C.cu);R(196,140,8,40,C.bg);R(198,56,4,124,'#c2c8c4');R(150,58,100,26,'#c9b48a');R(150,58,100,4,'#e2d2a8');T('BAUTEIL',200,66,C.k,'center');
+  if(s.q){const a=s.an;if(s.q==='KALT'){circ(200,136,Math.round(10*a),'#8a8f8c');R(194,132,2,2,'#5a5f5c');R(203,138,2,2,'#5a5f5c')}
+   else{for(let j=0;j<Math.round(18*a);j++){const w=Math.round(30-j*1.4);R(200-w,143-j,w*2,1,s.q==='PERFEKT'?'#d9dee0':'#a8a39a')}if(s.q==='PERFEKT'&&a>=1){R(188,132,2,8,'#ffffff');T('GLÄNZT!',200,195,C.lcd,'center')}
+    else if(a>=1){R(160,146,80,3,'#5a3a1c');R(165,141,70,4,C.cu);smoke(s,215,125,dt);T('PAD LÖST SICH!',200,195,C.red,'center')}}
+   if(s.q==='KALT'&&a>=1)T('KALTE LÖTSTELLE',200,195,C.acc,'center')}
+  ln(345,25,222,132,C.met,6);ln(250,105,222,132,hot>.5?'#ff7a3c':C.met,4);if(!s.q||s.an<1)glow(222,132,hot*.8,'#ff7a3c');R(345,15,40,20,'#2a2f2c');T(s.T+'°C',365,40,C.acc,'center');
+  ln(40,95,186,134,'#c2c8c4',2);T('LÖTZINN',40,80,C.dim)},
+ quiz:[{q:'Welche Spitzentemperatur ist für bleifreies Lot üblich?',o:['ca. 150 °C','ca. 350 °C','ca. 600 °C','ca. 1000 °C'],a:1,e:'Etwa 330–370 °C: genug Wärme, ohne Pads und Bauteile zu schädigen.'},
+  {q:'Woran erkennt man eine kalte Lötstelle?',o:['Sie glänzt und ist flach','Sie ist matt, grau und kugelig','Sie ist blau','Sie raucht'],a:1,e:'Matt und kugelig: Das Zinn hat Pad oder Draht nicht richtig benetzt.'},
+  {q:'Wohin führt man das Lötzinn?',o:['Direkt auf die Spitze und dann tropfen lassen','An die erhitzte Stelle aus Pad und Draht','Auf die Platine daneben','Erst ins Flussmittel'],a:1,e:'Das Zinn soll an den erwärmten Teilen schmelzen, damit es sie benetzt.'}]},
+
+{id:'waerme',name:'Wärme & Kühlung',sym:'°C',desc:'Verlustleistung wird zu Wärme. Mit Wärmewiderstand und Kühlkörper Temperaturen berechnen.',req:['leistung'],
+ f:'T = Tu + P · Rth',fd:'Temperatur eines Bauteils: Umgebung + Verlustleistung × Wärmewiderstand (K/W). Kleiner Rth = bessere Kühlung.',
+ talk:['Jedes Bauteil, das Leistung "verbrät", wird warm. Halbleiter vertragen innen meist höchstens <b>125 °C</b>.',
+ 'Wie gut Wärme abfließt, beschreibt der <b>Wärmewiderstand Rth</b> in <b>K/W</b>: um wie viel Grad die Temperatur pro Watt steigt.',
+ 'Die Formel ist wie das Ohmsche Gesetz für Wärme: <b>T = Tu + P · Rth</b>. Tu ist die Umgebungstemperatur.',
+ 'Ein <b>Kühlkörper</b> vergrößert die Oberfläche und senkt Rth stark. Ohne ihn hat ein Chip im TO-220-Gehäuse rund 50 K/W – schon 2 W machen ihn über 120 °C heiß.',
+ 'Wichtig für 3D-Druck: <b>PLA wird schon bei ca. 55 °C weich</b>. Heiße Bauteile brauchen Abstand, Lüftung oder anderes Material.'],
+ init:{P:2,h:0},ctl:[{t:'r',k:'P',l:'Verlustleistung P',min:0,max:10,step:.5,u:'W'},{t:'s',k:'h',l:'Kühlkörper',o:[[0,'Ohne (50 K/W)'],[1,'Klein (15 K/W)'],[2,'Mittel (6 K/W)'],[3,'Groß (2,5 K/W)']]}],
+ task:'Ein Spannungsregler muss <b>5 W</b> abführen. Halte die Chip-Temperatur bei <b>höchstens 100 °C</b> (Umgebung 25 °C).',hint:'Rth gesamt = 3 K/W (Chip) + Kühlkörper. 25 + 5 · Rth ≤ 100 → Rth ≤ 15 K/W.',
+ calc:s=>{const Rt=3+[50,15,6,2.5][s.h],Tj=25+s.P*Rt;return{Tj,ro:[['Chip-Temperatur',nf(Tj,0)+' °C'],['Rth gesamt',nf(Rt,1)+' K/W'],['Status',Tj>125?'ABSCHALTUNG':Tj>100?'ZU HEISS':'OK']],ok:s.P>=5&&Tj<=100}},
+ draw:(s,dt,t,r)=>{bg();const n=[0,4,7,11][s.h],fh=[0,30,50,70][s.h],cx=150;
+  if(n){const bw=n*8;R(cx-bw/2,150,bw,10,C.met);for(let i=0;i<n;i++)R(cx-bw/2+i*8+2,150-fh,4,fh,'#b8bec2')}
+  R(cx-22,82,44,30,C.met);circ(cx,95,5,C.bg);const hc=clamp((r.Tj-25)/110,0,1);R(cx-22,110,44,36,`rgb(${30+Math.round(120*hc)},${30-Math.round(10*hc)},${32-Math.round(10*hc)})`);T('REG',cx,122,C.dim,'center');
+  for(let i=0;i<3;i++)R(cx-14+i*12,146,4,22,C.met);if(hc>.55)glow(cx,128,(hc-.55)*2,'#ff4a2a');heat(cx,78-fh*.6,Math.round(hc*6),t);
+  const tx=330;R(tx-6,30,14,150,C.k);R(tx-3,33,8,144,'#081308');const fy=clamp(r.Tj/150,0,1);R(tx-3,177-144*fy,8,144*fy,r.Tj>100?C.red:r.Tj>70?C.acc:C.lcd);circ(tx+1,186,9,r.Tj>100?C.red:C.lcd);
+  [[100,'100'],[125,'125']].forEach(([v,l])=>{R(tx-12,177-144*v/150,6,2,C.ink);T(l,tx-16,174-144*v/150,C.ink,'right')});
+  T('T = Tu + P·Rth',200,12,C.acc,'center');lcd(250,195,nf(r.Tj,0)+' °C','center',r.Tj>100?C.red:C.lcd)},
+ quiz:[{q:'P = 2 W, Rth = 20 K/W, Umgebung 25 °C. Bauteil-Temperatur?',o:['45 °C','65 °C','40 °C','27 °C'],a:1,e:'T = 25 + 2 · 20 = 65 °C.'},
+  {q:'Welcher Kühlkörper kühlt besser?',o:['Rth = 15 K/W','Rth = 2,5 K/W','Beide gleich','Der schwerere, egal welcher Rth'],a:1,e:'Kleiner Wärmewiderstand = weniger Temperaturanstieg pro Watt.'},
+  {q:'Warum ist Wärme bei 3D-gedruckten Gehäusen kritisch?',o:['Kunststoff leitet Strom','PLA wird schon ab ca. 55 °C weich','Filament schmilzt bei 25 °C','Wärme macht Kunststoff härter'],a:1,e:'PLA verformt sich früh. Für warme Elektronik: Lüftung, Abstand oder PETG/ASA.'}]},
+
+{id:'getriebe',name:'Getriebe & Drehmoment',sym:'M',desc:'Zahnräder tauschen Drehzahl gegen Kraft. Übersetzung, Drehmoment und Hebelarm verstehen.',req:['leistung'],
+ f:'i = z2/z1 · M = F · r',fd:'Übersetzung i: Ausgang dreht i-mal langsamer und hat ca. i-mal mehr Drehmoment. Drehmoment = Kraft × Hebelarm.',
+ talk:['Elektromotoren drehen schnell, aber schwach. Für einen Roboterarm brauchst du das Gegenteil: langsam, aber kräftig. Die Lösung: ein <b>Getriebe</b>.',
+ 'Die Kraft einer Drehung heißt <b>Drehmoment M</b> in <b>Newtonmeter (Nm)</b>: <b>M = F · r</b>, also Kraft mal Hebelarm.',
+ 'Treibt ein kleines Zahnrad (z1 Zähne) ein großes (z2 Zähne) an, gilt die <b>Übersetzung i = z2 / z1</b>.',
+ 'Der Ausgang dreht dann <b>i-mal langsamer</b>, hat aber <b>i-mal mehr Drehmoment</b> (minus etwas Reibung). Die Leistung bleibt fast gleich: <b>P = M · ω</b>.',
+ 'Unser Motor macht 3000 U/min mit nur 0,02 Nm. Bau ein Getriebe für einen Greifer!'],
+ init:{z1:10,z2:20,a:0},ctl:[{t:'r',k:'z1',l:'Antriebsrad z1',min:8,max:30,step:1,u:'Zähne'},{t:'r',k:'z2',l:'Abtriebsrad z2',min:8,max:60,step:1,u:'Zähne'}],
+ task:'Der Greifer braucht mindestens <b>0,1 Nm</b>, soll aber noch mit mindestens <b>400 U/min</b> drehen.',hint:'0,02 Nm · i · 0,9 ≥ 0,1 → i ≥ 5,6. Und 3000 / i ≥ 400 → i ≤ 7,5. Probiere 8 : 48.',
+ calc:s=>{const i=s.z2/s.z1,n=3000/i,M=.02*i*.9,m=M/(9.81*.05)*1000;return{i,ro:[['Übersetzung i',nf(i)],['Drehzahl',nf(n,0)+' U/min'],['Drehmoment',nf(M,3)+' Nm'],['Hebt an 5-cm-Hebel',nf(m,0)+' g']],ok:M>=.1&&n>=400}},
+ draw:(s,dt,t,r)=>{bg();s.a+=dt*(RM?.5:4);const r1=s.z1*1.1+2,r2=s.z2*1.1+2,x1=40+r1,x2=x1+r1+r2+3,cy=110;
+  gear(x1,cy,r1,s.z1,s.a,C.met);gear(x2,cy,r2,s.z2,-s.a/r.i+Math.PI/s.z2,C.cu);
+  R(x1-14,cy+r1+8,28,16,'#2f6fd1');T('MOTOR',x1,cy+r1+28,C.dim,'center');
+  const ax=Math.min(392,x2+r2+40);ln(x2,cy,ax,cy,C.ink,3);R(ax-6,cy+4,12,10,C.acc);T('LAST',ax,cy+18,C.acc,'center');
+  T('i = '+nf(r.i)+' : 1',200,12,C.acc,'center')},
+ quiz:[{q:'Antriebsrad 12 Zähne, Abtriebsrad 36 Zähne. Übersetzung?',o:['i = 0,33','i = 3','i = 24','i = 48'],a:1,e:'i = z2 / z1 = 36 / 12 = 3.'},
+  {q:'Was passiert am Ausgang bei i = 4?',o:['4× schneller, 4× schwächer','4× langsamer, ca. 4× mehr Drehmoment','Gleich schnell, mehr Kraft','Er dreht rückwärts schneller'],a:1,e:'Drehzahl geteilt durch i, Drehmoment mal i (abzüglich Reibung).'},
+  {q:'2 N Kraft wirken an einem 10 cm langen Hebel. Drehmoment?',o:['20 Nm','0,2 Nm','2 Nm','0,02 Nm'],a:1,e:'M = F · r = 2 N · 0,1 m = 0,2 Nm.'}]},
+
+{id:'akku',name:'Batterie & Akku',sym:'Ah',desc:'Zellen in Reihe und parallel: Spannung, Kapazität (mAh), Energie (Wh) und Laufzeit.',req:['reihe','parallel'],
+ f:'E = U · Q  ·  t = Q / I',fd:'Energie (Wh) = Spannung × Kapazität (Ah). Laufzeit = Kapazität / Strom. Reihe → mehr Volt, parallel → mehr mAh.',
+ talk:['Mobile Projekte brauchen Energie zum Mitnehmen. Eine Lithium-Ionen-Zelle (z. B. Typ 18650) liefert ca. <b>3,7 V</b>.',
+ 'Die <b>Kapazität</b> in <b>mAh</b> sagt, wie lange: 2000 mAh = 2 A für 1 Stunde, oder 1 A für 2 Stunden. <b>Laufzeit = Kapazität / Strom</b>.',
+ 'Zellen in <b>Reihe</b> (S) addieren die Spannung, Zellen <b>parallel</b> (P) die Kapazität. "2S2P" heißt: 2 in Reihe, 2 parallel.',
+ 'Die gespeicherte <b>Energie</b> in Wattstunden: <b>E = U · Q</b>. Damit vergleicht man Akkus fair.',
+ 'Sicherheit: Li-Ion-Zellen nur mit <b>Schutzschaltung</b> laden, nie kurzschließen, und parallel nur gleiche Zellen mit gleicher Spannung verbinden!'],
+ init:{S:1,P:1,I:1},ctl:[{t:'r',k:'S',l:'Zellen in Reihe (S)',min:1,max:4,step:1,u:''},{t:'r',k:'P',l:'Zellen parallel (P)',min:1,max:4,step:1,u:''},{t:'r',k:'I',l:'Laststrom',min:.1,max:3,step:.1,u:'A'}],
+ task:'Dein Gerät braucht <b>7,4 V</b> und soll bei 1 A mindestens <b>4 Stunden</b> laufen. Nutze möglichst wenige Zellen (je 3,7 V / 2000 mAh).',hint:'7,4 V = 2 × 3,7 V → 2S. 4 h × 1 A = 4000 mAh → 2P.',
+ calc:s=>{const U=3.7*s.S,Q=2000*s.P,E=U*Q/1000,h=Q/1000/s.I;return{ro:[['Pack',s.S+'S'+s.P+'P'],['Spannung',nf(U,1)+' V'],['Kapazität',nf(Q,0)+' mAh'],['Energie',nf(E,1)+' Wh'],['Laufzeit',nf(h,1)+' h']],ok:s.S===2&&s.P===2}},
+ draw:(s,dt,t,r)=>{bg();const x0=40,y0=40;
+  for(let p=0;p<s.P;p++){const y=y0+p*38;for(let c=0;c<s.S;c++){const x=x0+c*62;R(x-2,y-2,52,22,C.k);R(x,y,48,18,'#2f6fd1');R(x+48,y+5,4,8,C.met);R(x+2,y+2,8,14,'#7fb2ff');T('+',x+40,y+5,C.ink);if(c<s.S-1)R(x+52,y+8,10,3,C.cu)}
+   R(x0-12,y+8,10,3,C.cu);R(x0+s.S*62-10,y+8,12,3,C.cu)}
+  const yb=y0+(s.P-1)*38+9;R(x0-12,y0+8,3,yb-y0+3,C.cu);const xr=x0+s.S*62;R(xr,y0+8,3,yb-y0+3,C.cu);
+  wires([[xr+1,y0+9],[340,y0+9],[340,195],[x0-11,195],[x0-11,yb]]);elec(s,'o',[[x0-11,yb],[x0-11,195],[340,195],[340,y0+9]],s.I*30,dt);
+  lamp(340,130,clamp(3.7*s.S/7.4,0,1.2)*.9);T(s.S+'S'+s.P+'P',200,172,C.acc,'center',12)},
+ quiz:[{q:'Zwei 3,7-V-Zellen in Reihe. Welche Spannung?',o:['3,7 V','7,4 V','1,85 V','11,1 V'],a:1,e:'In Reihe addieren sich die Spannungen.'},
+  {q:'Ein Akku mit 5000 mAh versorgt ein Gerät mit 0,5 A. Wie lange?',o:['2,5 h','10 h','25 h','0,1 h'],a:1,e:'t = 5 Ah / 0,5 A = 10 h.'},
+  {q:'Ein Akku hat 3,7 V und 3 Ah. Wie viel Energie speichert er?',o:['11,1 Wh','6,7 Wh','1,2 Wh','30 Wh'],a:0,e:'E = U · Q = 3,7 V · 3 Ah = 11,1 Wh.'}]},
+
+{id:'wechselstrom',name:'Wechselstrom',sym:'~',desc:'Spannung, die ständig die Richtung wechselt: Frequenz, Periode, Scheitel- und Effektivwert.',req:['kondensator'],
+ f:'Ueff = Û / √2 · T = 1/f',fd:'Effektivwert = Scheitelwert / 1,414. Periodendauer = 1 / Frequenz. Steckdose: 230 V eff, 50 Hz.',
+ talk:['Bisher floss Strom immer in eine Richtung: <b>Gleichstrom (DC)</b>. Aus der Steckdose kommt <b>Wechselstrom (AC)</b> – er wechselt ständig die Richtung.',
+ 'Die Spannung folgt einer <b>Sinuskurve</b>. Wie oft pro Sekunde sie hin und her schwingt, ist die <b>Frequenz f</b> in <b>Hertz (Hz)</b>. Die Dauer einer Schwingung: <b>T = 1 / f</b>.',
+ 'Der höchste Punkt heißt <b>Scheitelwert Û</b>. Weil die Spannung meist darunter liegt, rechnet man mit dem <b>Effektivwert Ueff = Û / √2</b>.',
+ 'Ueff ist die Gleichspannung, die in einem Widerstand <b>gleich viel Wärme</b> erzeugen würde. Die "230 V" der Steckdose sind ein Effektivwert!',
+ 'Auch <b>Musik</b> ist Wechselspannung: Ein Ton von 440 Hz schwingt 440-mal pro Sekunde. Darum brauchst du AC für Audio-Projekte.'],
+ init:{A:100,f:20,ph:0},ctl:[{t:'r',k:'A',l:'Scheitelwert Û',min:0,max:400,step:5,u:'V'},{t:'r',k:'f',l:'Frequenz f',min:10,max:100,step:5,u:'Hz'}],
+ task:'Erzeuge die Spannung einer deutschen Steckdose: <b>Ueff = 230 V</b> (±3 V) bei <b>50 Hz</b>.',hint:'Û = Ueff · √2 = 230 · 1,414 ≈ 325 V.',
+ calc:s=>{const ue=s.A/Math.SQRT2;return{ue,ro:[['Effektivwert',nf(ue,1)+' V'],['Scheitelwert',s.A+' V'],['Periode T',nf(1000/s.f,1)+' ms']],ok:Math.abs(ue-230)<=3&&s.f===50}},
+ draw:(s,dt,t,r)=>{bg();s.ph+=dt*s.f*(RM?.01:.06)*2*Math.PI;
+  circ(60,112,34,C.k);circ(60,112,31,'#1c3b2d');T('N',60,72,C.red,'center');T('S',60,146,C.blu,'center');const a=s.ph;ln(60-Math.cos(a)*24,112-Math.sin(a)*24,60+Math.cos(a)*24,112+Math.sin(a)*24,C.cu,4);T('GENERATOR',60,160,C.dim,'center');
+  const x0=120,y0=25,w=270,h=170;panel(x0,y0,w,h);const sc=400;
+  const ye=y0+h/2-r.ue/sc*(h/2-2);for(let x=0;x<w;x+=6){R(x0+x,ye,3,1,C.acc);R(x0+x,y0+h-(ye-y0),3,1,C.acc)}
+  plot(x0,y0,w,h,u=>s.A/sc*Math.sin(u*2*Math.PI*s.f*.04-s.ph),C.blu);T('40 ms',x0+w-4,y0+h-12,C.dim,'right');T('Ueff',x0+4,ye-10,C.acc);T('Û',x0+4,y0+4,C.dim)},
+ quiz:[{q:'Wie groß ist der Scheitelwert der 230-V-Steckdose?',o:['230 V','ca. 325 V','ca. 163 V','460 V'],a:1,e:'Û = 230 V · √2 ≈ 325 V.'},
+  {q:'Frequenz 50 Hz. Wie lange dauert eine Periode?',o:['50 ms','20 ms','2 ms','0,5 s'],a:1,e:'T = 1 / 50 Hz = 0,02 s = 20 ms.'},
+  {q:'Was bedeutet der Effektivwert?',o:['Der höchste Wert','Die Gleichspannung mit gleicher Wärmewirkung','Der Durchschnitt, also 0 V','Die Frequenz'],a:1,e:'Ueff erzeugt in einem Widerstand dieselbe Leistung wie eine gleich große Gleichspannung.'}]},
+
+{id:'transistor',name:'Transistor als Schalter',sym:'NPN',desc:'Ein kleiner Strom schaltet einen großen: der Transistor als elektronischer Schalter.',req:['led'],
+ f:'IC = B · IB',fd:'Kollektorstrom = Stromverstärkung × Basisstrom. Für sicheres Schalten den Transistor sättigen (IB großzügig wählen).',
+ talk:['Ein Mikrocontroller-Pin liefert nur etwa <b>20 mA</b>. Ein Motor oder LED-Streifen braucht aber oft über 1 A. Hier hilft der <b>Transistor</b>.',
+ 'Ein <b>NPN-Transistor</b> hat drei Anschlüsse: <b>Basis</b>, <b>Kollektor</b> und <b>Emitter</b>. Ein kleiner Basisstrom öffnet den Weg vom Kollektor zum Emitter.',
+ 'Der Kollektorstrom ist bis zu <b>B-mal</b> so groß wie der Basisstrom: <b>IC = B · IB</b>. B (Stromverstärkung) liegt oft bei 100.',
+ 'Als Schalter soll er <b>voll durchschalten</b> (Sättigung). Halb offen verbrennt er Leistung: <b>P = UCE · IC</b> – und wird heiß!',
+ 'Der <b>Basiswiderstand RB</b> begrenzt den Pin-Strom: <b>IB = (5 V − 0,7 V) / RB</b>. Nicht zu groß, nicht zu klein!'],
+ init:{rb:10000,on:1},ctl:[{t:'s',k:'rb',l:'Basiswiderstand RB',o:xOpts},{t:'b',l:'PIN HIGH / LOW',a:s=>{s.on=s.on?0:1}}],
+ task:'Schalte die <b>12-V-Lampe (0,5 A)</b> voll ein. Der Pin darf höchstens <b>20 mA</b> liefern, der Transistor höchstens <b>0,5 W</b> verheizen. B = 100.',hint:'Für 0,5 A braucht es IB ≥ 5 mA → RB ≤ 860 Ω. Für IB ≤ 20 mA → RB ≥ 215 Ω.',
+ calc:s=>{const IB=s.on?4.3/s.rb:0,IC=Math.min(100*IB,.5),sat=100*IB>=.5,Uce=sat?.2:12-IC*24,Pt=Uce*IC,po=IB>.02;
+  return{IB,IC,Pt,po,ro:[['Basisstrom IB',si(IB,'A')],['Kollektorstrom IC',si(IC,'A')],['Verlust im Transistor',si(Pt,'W')],['Pin',po?'ÜBERLASTET':s.on?'HIGH':'LOW']],ok:s.on&&sat&&!po&&Pt<.5}},
+ draw:(s,dt,t,r)=>{bg();chip(15,85,55,50,'µC',3);const pc=r.po?C.red:s.on?C.lcd:'#4f6058';R(70,107,8,6,pc);T(s.on?'5V':'0V',74,95,pc,'center');
+  wires([[78,110],[172,110]]);resistor(120,110,false,'RB');elec(s,'b',[[78,110],[172,110]],r.IB*3000,dt,C.acc);
+  const cp=[[330,128],[330,195],[191,195],[191,122],[191,98],[191,40],[330,40],[330,102]];wires(cp);wires([[42,135],[42,195],[191,195]]);elec(s,'c',cp,r.IC*120,dt);
+  lamp(260,40,r.IC/.5);battery(330,115,'12 V');npn(185,110,clamp((r.Pt-.3)/1,0,1));T('B',160,96,C.dim);T('C',204,88,C.dim);T('E',204,126,C.dim);
+  if(r.Pt>.5){smoke(s,190,95,dt);T('HEISS!',230,110,C.red)}if(r.po)T('PIN ÜBERLASTET',75,150,C.red,'center');T('IC = B · IB',260,72,C.acc,'center')},
+ quiz:[{q:'B = 100, IB = 2 mA. Welcher Kollektorstrom ist maximal möglich?',o:['2 mA','20 mA','200 mA','2 A'],a:2,e:'IC = B · IB = 100 · 2 mA = 200 mA.'},
+  {q:'Warum braucht die Basis einen Widerstand?',o:['Damit der Pin-Strom begrenzt wird','Damit die Lampe heller wird','Weil Transistoren Wechselstrom brauchen','Gar nicht nötig'],a:0,e:'Die Basis-Emitter-Strecke verhält sich wie eine Diode – ohne RB fließt zu viel Strom.'},
+  {q:'Warum wird ein halb geöffneter Transistor heiß?',o:['Weil gleichzeitig Spannung an ihm abfällt und Strom fließt','Weil kein Strom fließt','Weil die Basis zu kalt ist','Wird er nicht'],a:0,e:'P = UCE · IC. Voll durchgeschaltet ist UCE klein – halb offen ist beides groß.'}]},
+
+{id:'mikrocontroller',name:'Mikrocontroller',sym:'µC',desc:'Das programmierbare Gehirn: Pins, HIGH/LOW, Logikpegel und Binärzahlen.',req:['teiler','led'],
+ f:'HIGH = 1 · LOW = 0',fd:'Digitale Pins kennen zwei Zustände. 8 Bits = 1 Byte = Zahlen von 0 bis 255.',
+ talk:['Ein <b>Mikrocontroller</b> (z. B. Arduino oder ESP32) ist ein winziger Computer auf einem Chip. Du programmierst ihn, und er steuert seine <b>Pins</b>.',
+ 'Ein digitaler Pin kennt nur zwei Zustände: <b>HIGH</b> (3,3 V oder 5 V) und <b>LOW</b> (0 V). Für den Computer: <b>1</b> und <b>0</b>.',
+ 'Mehrere Pins zusammen bilden eine <b>Binärzahl</b>. Jede Stelle ist doppelt so viel wert: 128, 64, 32, 16, 8, 4, 2, 1.',
+ 'Ein Pin liefert nur wenige Milliampere. LEDs gehen direkt (mit Vorwiderstand), Motoren und Streifen brauchen einen <b>Transistor</b>.',
+ 'Achtung bei Eingängen: Ein 3,3-V-Chip verträgt keine 5 V – dafür hast du den <b>Spannungsteiler</b> gelernt!'],
+ init:{p:0},ctl:[7,6,5,4,3,2,1,0].map(k=>({t:'b',l:'PIN '+k,a:s=>{s.p^=1<<k}})),
+ task:'Programmiere die Pins so, dass die LEDs die Zahl <b>42</b> in Binär anzeigen.',hint:'42 = 32 + 8 + 2. Also PIN 5, PIN 3 und PIN 1 auf HIGH.',
+ calc:s=>{const b=s.p.toString(2).padStart(8,'0');return{b,ro:[['Binär',b],['Dezimal',String(s.p)],['Hex','0x'+s.p.toString(16).toUpperCase().padStart(2,'0')]],ok:s.p===42}},
+ draw:(s,dt,t,r)=>{bg();chip(90,120,220,46,'',8);T('MIKROCONTROLLER',200,138,C.dim,'center');
+  for(let i=0;i<8;i++){const x=104+i*27.4,on=(s.p>>(7-i))&1;wires([[x,115],[x,62]],on?C.acc:C.cu);led(x,50,on?1:0,false,[C.red,C.acc,C.lcd,C.blu][i%4]);T(String(128>>i),x,24,C.dim,'center');T(on?'1':'0',x,98,on?C.acc:'#4f6058','center')}
+  lcd(200,182,'PORTB = 0b'+r.b+';');lcd(200,200,'= '+s.p,'center',C.acc)},
+ quiz:[{q:'Welche Dezimalzahl ist binär 1011?',o:['3','11','13','1011'],a:1,e:'8 + 0 + 2 + 1 = 11.'},
+  {q:'Was bedeutet HIGH an einem 3,3-V-Mikrocontroller?',o:['Der Pin hat ca. 3,3 V','Der Pin hat 230 V','Der Pin ist abgeschaltet','Der Pin ist heiß'],a:0,e:'HIGH = Betriebsspannung des Chips, LOW = 0 V.'},
+  {q:'Du willst einen 1-A-Motor schalten. Was tust du?',o:['Direkt an den Pin','Über einen Transistor / MOSFET','Über einen LED-Vorwiderstand','Pin doppelt belegen'],a:1,e:'Der Pin liefert nur ca. 20 mA – ein Transistor schaltet den großen Strom.'}]},
+
+{id:'regler',name:'Spannungsregler',sym:'5V',desc:'Stabile Versorgungsspannung erzeugen: Linearregler gegen Schaltregler, Wirkungsgrad und Verluste.',req:['teiler','waerme'],
+ f:'η = Paus / Pein',fd:'Wirkungsgrad. Linearregler: Verlust = (Uein − Uaus) · I. Schaltregler: oft 85–95 % Wirkungsgrad.',
+ talk:['Mikrocontroller brauchen eine <b>stabile</b> Spannung, z. B. genau 5 V oder 3,3 V. Batterien und Netzteile liefern aber oft mehr – oder schwankend.',
+ 'Ein <b>Linearregler</b> (z. B. 7805) "verbrennt" die überschüssige Spannung: <b>Verlust = (Uein − Uaus) · I</b>. Einfach, rauscharm – aber bei großem Unterschied heiß!',
+ 'Ein <b>Schaltregler</b> (Buck = abwärts, Boost = aufwärts) schaltet sehr schnell ein und aus und glättet mit Spule und Kondensator. Wirkungsgrad oft <b>über 90 %</b>.',
+ 'Der <b>Wirkungsgrad η = Paus / Pein</b> sagt, wie viel Leistung ankommt. Der Rest wird Wärme.',
+ 'Linearregler brauchen etwas Luft: die <b>Dropout-Spannung</b>. Ein 7805 braucht mindestens ca. 7 V am Eingang.'],
+ init:{U:12,I:.5,ty:0},ctl:[{t:'r',k:'U',l:'Eingangsspannung',min:5,max:24,step:.5,u:'V'},{t:'r',k:'I',l:'Laststrom',min:.1,max:2,step:.1,u:'A'},{t:'s',k:'ty',l:'Reglertyp',o:[[0,'Linearregler (7805)'],[1,'Schaltregler (Buck, 90 %)']]}],
+ task:'Dein Projekt hat ein <b>12-V-Netzteil</b> und braucht <b>5 V bei 1 A</b>. Der Verlust darf höchstens <b>1 W</b> betragen.',hint:'Linear: (12 − 5) · 1 = 7 W Verlust. Viel zu viel – probier den anderen Typ.',
+ calc:s=>{let Uo,Pin,loss;if(s.ty==0){Uo=s.U>=7?5:Math.max(0,s.U-2);Pin=s.U*s.I}else{Uo=s.U>=6?5:Math.max(0,s.U-1);Pin=Uo*s.I/.9}const Po=Uo*s.I;loss=Pin-Po;
+  return{Uo,loss,eff:Pin?Po/Pin:0,ro:[['Ausgang',nf(Uo,2)+' V'],['Verlust (Wärme)',nf(loss,2)+' W'],['Wirkungsgrad',Math.round(Pin?Po/Pin*100:0)+' %']],ok:s.U===12&&Math.abs(s.I-1)<1e-9&&Uo===5&&loss<=1}},
+ draw:(s,dt,t,r)=>{bg();R(20,80,80,60,'#2a2f2c');T('NETZTEIL',60,96,C.dim,'center');T(nf(s.U,1)+' V',60,116,C.acc,'center');
+  wires([[100,110],[160,110]]);wires([[240,110],[300,110]]);elec(s,'a',[[100,110],[160,110]],s.I*30,dt);elec(s,'b',[[240,110],[300,110]],s.I*30,dt);
+  R(160,85,80,50,'#15191a');T(s.ty==0?'7805':'BUCK',200,95,C.dim,'center');if(s.ty==1){for(let i=0;i<4;i++)circ(182+i*12,120,5,C.cu);for(let i=0;i<4;i++)circ(182+i*12,122,3,'#15191a')}else R(170,115,60,8,C.met);
+  const hc=clamp(r.loss/7,0,1);if(hc>.2)glow(200,110,hc,'#ff4a2a');heat(200,80,Math.round(hc*7),t);T(nf(r.loss,1)+' W Wärme',200,40,r.loss>1?C.red:C.lcd,'center');
+  chip(300,85,80,50,'',4);T('µC 5V',340,96,C.dim,'center');const ok=r.Uo>=4.8;circ(340,120,5,ok?C.lcd:'#2b3a33');T(ok?'LÄUFT':'AUS',340,145,ok?C.lcd:C.red,'center');
+  R(60,180,280,12,C.k);R(62,182,276*r.eff,8,r.eff>.85?C.lcd:r.eff>.6?C.acc:C.red);T('η = '+Math.round(r.eff*100)+' %',200,198,C.ink,'center')},
+ quiz:[{q:'Linearregler: 12 V auf 5 V bei 0,5 A. Wie viel Verlust?',o:['2,5 W','3,5 W','6 W','0,5 W'],a:1,e:'P = (12 − 5) V · 0,5 A = 3,5 W.'},
+  {q:'Was ist der große Vorteil eines Schaltreglers?',o:['Er ist immer billiger','Hoher Wirkungsgrad, wenig Wärme','Er braucht keine Bauteile','Er erzeugt Wechselstrom'],a:1,e:'Er arbeitet mit schnellem Ein-/Ausschalten statt "Verheizen".'},
+  {q:'Ein 7805 bekommt nur 6 V. Was passiert?',o:['Er liefert 5 V','Er liefert weniger als 5 V (Dropout)','Er liefert 6 V','Er explodiert'],a:1,e:'Er braucht ca. 2 V Reserve – darunter sinkt der Ausgang.'}]},
+
+{id:'solar',name:'Solarzelle',sym:'PV',desc:'Licht in Strom wandeln: Kennlinie, Leerlaufspannung, Kurzschlussstrom und der Punkt maximaler Leistung (MPP).',req:['led'],
+ f:'Pmax im MPP',fd:'Eine Solarzelle liefert die meiste Leistung nur bei einer bestimmten Last (Maximum Power Point). Strom ∝ Lichtstärke.',
+ talk:['Eine <b>Solarzelle</b> ist im Grunde eine riesige <b>Diode</b>. Fällt Licht darauf, werden Elektronen freigesetzt und es fließt Strom.',
+ 'Der Strom wächst fast <b>proportional zur Lichtstärke</b>. Die Spannung steigt nur wenig. Viele Zellen in Reihe ergeben ein Panel mit z. B. 6 V.',
+ 'Ohne Last misst man die <b>Leerlaufspannung</b> – aber es fließt kein Strom. Im Kurzschluss fließt Strom – aber ohne Spannung. Beides liefert <b>0 W</b>!',
+ 'Dazwischen liegt der <b>MPP</b> (Maximum Power Point), wo <b>P = U · I</b> am größten ist. Gute Laderegler suchen ihn automatisch.',
+ 'Finde den MPP selbst, indem du die Last veränderst!'],
+ init:{G:1000,R:20},ctl:[{t:'r',k:'G',l:'Sonnenlicht',min:0,max:1000,step:50,u:'W/m²'},{t:'r',k:'R',l:'Lastwiderstand',min:1,max:60,step:.5,u:'Ω'}],
+ task:'Bei voller Sonne (<b>1000 W/m²</b>): Wähle die Last so, dass das Panel mindestens <b>95 %</b> seiner Maximalleistung liefert.',hint:'Der MPP liegt bei etwa 5 V und 0,85 A – also R ≈ 5,5 bis 6,5 Ω.',
+ calc:s=>{const Isc=s.G/1000,Voc=s.G>0?6+.3*Math.log(s.G/1000):0,I=u=>Math.max(0,Isc*(1-Math.exp((u-Voc)/.45)));
+  let lo=0,hi=Math.max(Voc,.001);for(let k=0;k<40;k++){const m=(lo+hi)/2;I(m)-m/s.R>0?lo=m:hi=m}const U=lo,Ip=U/s.R,Pw=U*Ip;let Pm=0;for(let u=0;u<=Voc;u+=.02)Pm=Math.max(Pm,u*I(u));
+  return{U,Ip,Pw,Pm,Voc,Isc,I,ro:[['Spannung',nf(U)+' V'],['Strom',si(Ip,'A')],['Leistung',nf(Pw)+' W'],['Anteil vom MPP',Pm?Math.round(Pw/Pm*100)+' %':'0 %']],ok:s.G===1000&&Pw>=.95*Pm}},
+ draw:(s,dt,t,r)=>{bg();sun(40,34,s.G/1000,RM?0:t);for(let y=0;y<4;y++)for(let x=0;x<5;x++){R(20+x*30,70+y*22,28,20,'#1d3f8a');R(21+x*30,71+y*22,26,2,'#3b67c9')}
+  wires([[90,160],[90,195],[175,195]]);elec(s,'o',[[90,160],[90,195],[175,195]],r.Ip*40,dt);lcd(90,205,nf(r.Pw)+' W','center',C.acc);
+  const x0=210,y0=26,w=172,h=160;graph(x0,y0,w,h,'U','I/P',[[0,'0'],[.5,'3,5'],[1,'7V']],[[.5,''],[1,'']]);
+  g.fillStyle=C.blu;for(let u=0;u<=7;u+=.03)g.fillRect(Math.round(x0+u/7*w),Math.round(y0+h-r.I(u)/1.1*h),2,2);
+  g.fillStyle=C.acc;for(let u=0;u<=7;u+=.03)g.fillRect(Math.round(x0+u/7*w),Math.round(y0+h-u*r.I(u)/6*h),2,2);
+  circ(x0+r.U/7*w,y0+h-r.Ip/1.1*h,3,C.ink);circ(x0+r.U/7*w,y0+h-r.Pw/6*h,3,C.red);T('I',x0+10,y0+16,C.blu);T('P',x0+24,y0+16,C.acc)},
+ quiz:[{q:'Was liefert eine Solarzelle im Leerlauf (ohne Last)?',o:['Maximale Leistung','Spannung, aber 0 W','Nur Strom','Wechselstrom'],a:1,e:'Ohne Strom ist P = U · 0 = 0 W.'},
+  {q:'Die Sonne scheint nur halb so stark. Was passiert vor allem?',o:['Der Strom halbiert sich ungefähr','Die Spannung verdoppelt sich','Nichts','Die Zelle polt sich um'],a:0,e:'Der Strom ist fast proportional zur Lichtstärke, die Spannung sinkt nur wenig.'},
+  {q:'Was ist der MPP?',o:['Der Punkt maximaler Leistung','Die höchste Spannung','Der Kurzschlussstrom','Die Panelgröße'],a:0,e:'Maximum Power Point: dort ist U · I am größten.'}]},
+
+{id:'gehaeuse',name:'3D-Druck-Gehäuse',sym:'3D',desc:'Elektronik sicher einbauen: Toleranzen, Wandstärke, Material und Befestigung für gedruckte Gehäuse.',req:['waerme'],
+ f:'Spiel 0,2–0,5 mm',fd:'Innenmaß = Platine + 2 × Spiel. Wandstärke als Vielfaches der Düsenbreite (0,4 mm). PETG/ASA für Wärme und draußen.',
+ talk:['Jetzt bauen wir unsere Elektronik ein! Ein <b>3D-gedrucktes Gehäuse</b> passt genau – wenn man ein paar Regeln kennt.',
+ 'Drucker sind nicht millimetergenau. Plane <b>Spiel</b> (Toleranz) ein: ca. <b>0,2–0,5 mm</b> pro Seite. Zu wenig: die Platine klemmt. Zu viel: sie wackelt.',
+ 'Die <b>Wandstärke</b> sollte ein <b>Vielfaches der Düsenbreite</b> sein (meist 0,4 mm), z. B. 1,6 mm = 4 Bahnen. Unter 1,2 mm wird es instabil.',
+ 'Das <b>Material</b> zählt: PLA wird bei ca. 55 °C weich, <b>PETG</b> hält ca. 75 °C, <b>ASA</b> ca. 95 °C und ist UV-beständig – ideal für draußen.',
+ 'Für Schrauben nutzt man <b>Gewinde-Einschmelzmuttern</b> (mit dem Lötkolben eingesetzt). Und denk an <b>Lüftungsschlitze</b> für warme Bauteile und Sensoren!'],
+ init:{sp:0,wd:.8,m:0},ctl:[{t:'r',k:'sp',l:'Spiel pro Seite',min:0,max:1,step:.1,u:'mm'},{t:'r',k:'wd',l:'Wandstärke',min:.4,max:3.2,step:.2,u:'mm'},{t:'s',k:'m',l:'Material',o:[[0,'PLA (bis ca. 55 °C)'],[1,'PETG (bis ca. 75 °C)'],[2,'ASA (bis ca. 95 °C)']]}],
+ task:'Gehäuse für eine Platine <b>60 × 40 mm</b>, das draußen in der Sonne steht (bis <b>70 °C</b>). Düse: <b>0,4 mm</b>. Finde Spiel, Wand und Material.',hint:'Spiel 0,3 mm, Wand 1,6 mm (= 4 Bahnen), PETG oder ASA.',
+ calc:s=>{const sp=Math.round(s.sp*10)/10,wd=Math.round(s.wd*10)/10,perim=wd/.4,mult=Math.abs(perim-Math.round(perim))<1e-6,fit=sp>=.2&&sp<=.5,strong=wd>=1.6,mat=s.m>=1;
+  const msg=sp<.2?'KLEMMT':sp>.5?'WACKELT':!strong?'ZU DÜNN':!mult?'KEINE GANZEN BAHNEN':!mat?'WIRD WEICH':'PERFEKT';
+  return{sp,wd,fit,mat,msg,ro:[['Innenmaß',nf(60+2*sp,1)+' × '+nf(40+2*sp,1)+' mm'],['Außenmaß',nf(60+2*sp+2*wd,1)+' × '+nf(40+2*sp+2*wd,1)+' mm'],['Bahnen',nf(perim,1)],['Status',msg]],ok:msg==='PERFEKT'}},
+ draw:(s,dt,t,r)=>{bg();const mc=['#e9e4d8','#7fc7e6','#3a3f3d'][s.m],k=2.4,gp=r.sp*14,wp=r.wd*6,pw=60*k,ph=40*k,cx=190,cy=118;
+  const iw=pw+2*gp,ih=ph+2*gp;R(cx-iw/2-wp,cy-ih/2-wp,iw+2*wp,ih+2*wp,mc);for(let i=1;i<r.wd/.4;i++){R(cx-iw/2-wp+i*2.4,cy-ih/2-wp+i*2.4,iw+2*wp-i*4.8,1,'rgba(0,0,0,.18)')}
+  R(cx-iw/2,cy-ih/2,iw,ih,C.bg);const ox=r.sp<.2?(Math.sin(t*20)*1):0;R(cx-pw/2+ox,cy-ph/2,pw,ph,'#2f6b3a');chip(cx-30,cy-14,44,26,'µC',4);R(cx+30,cy-20,20,14,C.met);R(cx-60,cy+20,14,10,C.k);
+  if(r.sp<.2){R(cx-pw/2,cy-ph/2,pw,2,C.red);R(cx-pw/2,cy+ph/2-2,pw,2,C.red)}
+  if(!r.mat&&s.m===0){g.globalAlpha=.25+.15*Math.sin(t*4);R(cx-iw/2-wp,cy-ih/2-wp,iw+2*wp,ih+2*wp,C.red);g.globalAlpha=1}
+  sun(362,30,1,RM?0:t);T('70 °C',362,52,C.acc,'center');T('Spiel vergrößert dargestellt',10,10,C.dim);lcd(cx,200,r.msg,'center',r.msg==='PERFEKT'?C.lcd:C.red)},
+ quiz:[{q:'Warum plant man Spiel zwischen Platine und Gehäuse ein?',o:['Drucke sind nicht ganz maßgenau','Damit Luft hindurch weht','Um Filament zu sparen','Das ist nicht nötig'],a:0,e:'Kleine Ungenauigkeiten und Schrumpfung würden sonst die Platine klemmen lassen.'},
+  {q:'Düse 0,4 mm. Welche Wandstärke ist am sinnvollsten?',o:['1,0 mm','1,5 mm','1,6 mm','0,3 mm'],a:2,e:'1,6 mm = genau 4 Bahnen – fest und sauber gedruckt.'},
+  {q:'Wie befestigt man Schrauben stabil in gedrucktem Kunststoff?',o:['Mit Gewinde-Einschmelzmuttern','Mit Heißkleber allein','Gar nicht','Durch Bohren ins Infill'],a:0,e:'Messing-Einschmelzmuttern werden mit dem Lötkolben eingesetzt und halten viele Schraubvorgänge aus.'}]},
+
+{id:'filter',name:'Filter (RC)',sym:'RC',desc:'Mit Widerstand und Kondensator Frequenzen trennen: Tiefpass, Hochpass und Grenzfrequenz.',req:['wechselstrom'],
+ f:'fg = 1 / (2π · R · C)',fd:'Grenzfrequenz eines RC-Filters. Tiefpass: tiefe Frequenzen durch, hohe gedämpft. Hochpass: umgekehrt.',
+ talk:['Ein Kondensator verhält sich bei Wechselstrom besonders: Für <b>hohe Frequenzen</b> ist er fast ein Kurzschluss, für <b>tiefe</b> fast eine Unterbrechung.',
+ 'Kombinierst du ihn mit einem Widerstand, entsteht ein <b>Filter</b>. Beim <b>Tiefpass</b> (R in Reihe, C nach Masse) kommen tiefe Töne durch, hohe werden gedämpft.',
+ 'Wo der Filter "umschaltet", sagt die <b>Grenzfrequenz fg = 1 / (2π · R · C)</b>. Dort sind noch ca. 71 % des Signals übrig.',
+ 'Tauschst du R und C, wird daraus ein <b>Hochpass</b>: Er blockiert tiefe Frequenzen und Gleichspannung.',
+ 'Deine Mission: Ein Audiosignal (200 Hz) ist mit fiesem Rauschen (5 kHz) verseucht. Filtere es heraus!'],
+ init:{r:1000,c:10,o:0},ctl:[{t:'s',k:'r',l:'Widerstand R',o:[100,220,470,1000,2200,4700,10000,22000,47000].map(v=>[v,si(v,'Ω',1)])},{t:'s',k:'c',l:'Kondensator C',o:[[10,'10 nF'],[22,'22 nF'],[47,'47 nF'],[100,'100 nF'],[220,'220 nF'],[470,'470 nF'],[1000,'1 µF']]}],
+ task:'Lass den <b>200-Hz-Ton</b> zu mindestens <b>90 %</b> durch und dämpfe das <b>5-kHz-Rauschen</b> auf höchstens <b>30 %</b>.',hint:'fg sollte zwischen ca. 420 Hz und 1,5 kHz liegen. Z. B. 1 kΩ und 220 nF → 723 Hz.',
+ calc:s=>{const fc=1/(2*Math.PI*s.r*s.c*1e-9),aL=1/Math.sqrt(1+(200/fc)**2),aH=1/Math.sqrt(1+(5000/fc)**2);return{fc,aL,aH,ro:[['Grenzfrequenz',si(fc,'Hz')],['Ton 200 Hz',Math.round(aL*100)+' %'],['Rauschen 5 kHz',Math.round(aH*100)+' %']],ok:aL>=.9&&aH<=.3}},
+ draw:(s,dt,t,r)=>{bg();s.o+=dt*(RM?0:.4);wires([[20,110],[110,110]]);resistor(60,110,false,'R');wires([[95,110],[95,170]]);cap(95,140,0);R(80,170,30,3,C.ink);T('EIN',20,94,C.dim);T('AUS',112,94,C.dim);
+  T('fg='+si(r.fc,'Hz'),60,190,C.acc,'center');const x0=140,w=250;panel(x0,20,w,86);panel(x0,122,w,86);T('EINGANG',x0+4,24,C.dim);T('AUSGANG',x0+4,126,C.dim);
+  const ms=5e-3;plot(x0,20,w,86,u=>.6*Math.sin(2*Math.PI*200*(u*ms+s.o*.01))+.35*Math.sin(2*Math.PI*5000*(u*ms+s.o*.01)),C.blu);
+  plot(x0,122,w,86,u=>.6*r.aL*Math.sin(2*Math.PI*200*(u*ms+s.o*.01))+.35*r.aH*Math.sin(2*Math.PI*5000*(u*ms+s.o*.01)),r.aL>=.9&&r.aH<=.3?C.lcd:C.acc)},
+ quiz:[{q:'R = 1 kΩ, C = 1 µF. Grenzfrequenz ungefähr?',o:['16 Hz','160 Hz','1,6 kHz','16 kHz'],a:1,e:'fg = 1 / (2π · 1000 · 0,000001) ≈ 159 Hz.'},
+  {q:'Was macht ein Tiefpass?',o:['Lässt hohe Frequenzen durch','Lässt tiefe Frequenzen durch, dämpft hohe','Verstärkt alles','Erzeugt Gleichspannung'],a:1,e:'Tief passiert, hoch wird gedämpft.'},
+  {q:'Welcher Filter blockiert Gleichspannung?',o:['Tiefpass','Hochpass','Keiner','Spannungsteiler'],a:1,e:'Gleichspannung hat 0 Hz – ein Hochpass sperrt sie.'}]},
+
+{id:'pwm',name:'PWM',sym:'PWM',desc:'Pulsweitenmodulation: schnell ein- und ausschalten, um Helligkeit und Leistung zu steuern.',req:['transistor'],
+ f:'Ū = U · D',fd:'Mittelwert der Spannung = Spannung × Tastgrad (Duty Cycle). Über ca. 100 Hz sieht das Auge kein Flimmern.',
+ talk:['Ein digitaler Pin kann nur AN oder AUS. Wie dimmt man dann eine LED? Mit einem Trick: <b>sehr schnell</b> ein- und ausschalten!',
+ 'Das heißt <b>PWM</b> (Pulsweitenmodulation). Der <b>Tastgrad D</b> (Duty Cycle) sagt, wie viel Prozent der Zeit der Pin an ist.',
+ 'Der <b>Mittelwert</b> der Spannung ist dann <b>Ū = U · D</b>. 50 % von 5 V wirken wie 2,5 V.',
+ 'Schaltet man langsam, sieht man <b>Flackern</b>. Ab etwa <b>100 Hz</b> verschmilzt es fürs Auge zu gleichmäßigem Licht.',
+ 'PWM ist super effizient, weil der Transistor nur ganz AN oder ganz AUS ist. So steuert man LEDs, Motoren – und Servos!'],
+ init:{D:50,f:0},ctl:[{t:'r',k:'D',l:'Tastgrad D',min:0,max:100,step:5,u:'%'},{t:'s',k:'f',l:'Frequenz',o:[[0,'1 Hz'],[1,'10 Hz'],[2,'100 Hz'],[3,'1 kHz']]}],
+ task:'Die LED soll wie an <b>3 V</b> leuchten (Pin: 5 V) – und zwar <b>flimmerfrei</b>.',hint:'3 V / 5 V = 60 %. Und mindestens 100 Hz.',
+ calc:s=>{const fr=[1,10,100,1000][s.f],avg=5*s.D/100;return{fr,avg,ro:[['Mittelwert Ū',nf(avg)+' V'],['Frequenz',si(fr,'Hz',0)],['Auge sieht',fr<100&&s.D>0&&s.D<100?'FLACKERN':'GLEICHMÄSSIG']],ok:Math.abs(avg-3)<.01&&fr>=100}},
+ draw:(s,dt,t,r)=>{bg();const x0=30,y0=25,w=340,h=80;panel(x0,y0,w,h);const D=s.D/100,hi=y0+12,lo=y0+h-12,pw=w/4;
+  g.fillStyle=C.blu;for(let p=0;p<4;p++){const xa=x0+p*pw,xb=xa+pw*D;if(D>0){g.fillRect(xa,hi,Math.max(2,xb-xa),2);g.fillRect(xa,hi,2,lo-hi)}if(D<1){g.fillRect(xb,lo,xa+pw-xb,2);g.fillRect(xb,hi,2,lo-hi)}}
+  const ya=lo-(lo-hi)*D;for(let x=0;x<w;x+=6)R(x0+x,ya,3,1,C.acc);T('Ū',x0+w-14,ya-10,C.acc);T('5V',x0+4,hi+4,C.dim);T(si(r.fr,'Hz',0),x0+w-4,y0+4,C.dim,'right');
+  const on=r.fr<=10?(((t*r.fr)%1)<D?1:0):D;led(200,160,on*1.1,false);if(r.fr<=10&&D>0&&D<1)T('FLACKERT!',200,195,C.red,'center');else T('Ū = 5 V · '+s.D+' %',200,195,C.lcd,'center')},
+ quiz:[{q:'12 V mit 25 % Tastgrad. Welcher Mittelwert?',o:['3 V','6 V','9 V','12 V'],a:0,e:'Ū = 12 V · 0,25 = 3 V.'},
+  {q:'Warum ist PWM so effizient?',o:['Der Transistor ist nur ganz an oder ganz aus','Weil die Spannung steigt','Weil weniger Bauteile nötig sind','Ist es nicht'],a:0,e:'In beiden Zuständen ist P = UCE · IC sehr klein.'},
+  {q:'Bei 10 Hz PWM flackert eine LED. Was hilft?',o:['Tastgrad erhöhen','Frequenz erhöhen (z. B. 500 Hz)','Größerer Vorwiderstand','Kälter machen'],a:1,e:'Oberhalb von ca. 100 Hz nimmt das Auge kein Flackern mehr wahr.'}]},
+
+{id:'motor',name:'Elektromotor',sym:'MOT',live:true,desc:'Gleichstrommotoren ansteuern – und warum eine Freilaufdiode Leben (von Transistoren) rettet.',req:['transistor'],
+ f:'U_ind = −L · ΔI/Δt',fd:'Beim Abschalten einer Spule entsteht eine hohe Gegenspannung. Eine Freilaufdiode parallel zum Motor fängt sie ab.',
+ talk:['Ein <b>Gleichstrommotor</b> wandelt Strom in Drehung um. Mehr Spannung = mehr Drehzahl. Polung umdrehen = andere Richtung.',
+ 'Innen steckt eine <b>Spule</b>. Spulen mögen keine plötzlichen Stromänderungen: Beim Abschalten erzeugen sie eine <b>riesige Gegenspannung</b> – oft über 100 V!',
+ 'Diese Spannungsspitze zerstört den Transistor, der den Motor schaltet. Die Rettung: eine <b>Freilaufdiode</b> parallel zum Motor, in Sperrrichtung.',
+ 'Im Betrieb sperrt sie. Beim Abschalten fließt der Spulenstrom durch sie im Kreis und klingt harmlos ab.',
+ 'Teste es selbst – ich habe genug Ersatz-Transistoren!'],
+ init:{U:6,on:0,dio:0,w:0,ang:0,spk:0,sp:'—',okk:0},ctl:[{t:'r',k:'U',l:'Motorspannung',min:0,max:12,step:.5,u:'V'},
+  {t:'b',l:'MOTOR AN',a:s=>{if(!s.burnt)s.on=1}},{t:'b',l:'MOTOR AUS',a:s=>{if(!s.on)return;s.on=0;s.spk=1;if(s.dio){s.sp='−0,7 V';if(s.U>=9&&s.w>.5)s.okk=1}else{s.sp='−150 V';s.burnt=true}}},
+  {t:'b',l:'FREILAUFDIODE',a:s=>{s.dio=s.dio?0:1}},{t:'b',l:'NEUER TRANSISTOR',a:reset({on:0})}],
+ task:'Lass den Motor mit mindestens <b>9 V</b> laufen und schalte ihn dann ab, <b>ohne den Transistor zu zerstören</b>.',hint:'Erst die Freilaufdiode einbauen, dann Motor an, warten bis er dreht, dann aus.',
+ calc:s=>({ro:[['Motor',s.burnt?'TRANSISTOR KAPUTT':s.on?'AN':'AUS'],['Drehzahl',nf(s.w*s.U/12*6000,0)+' U/min'],['Freilaufdiode',s.dio?'JA':'NEIN'],['Abschaltspitze',s.sp]],ok:!!s.okk}),
+ draw:(s,dt,t,r)=>{const tg=s.on&&!s.burnt?1:0;s.w+=(tg-s.w)*Math.min(1,dt*(tg?1.5:.8));s.ang+=s.w*s.U*dt*1.2;s.spk=Math.max(0,s.spk-dt);
+  bg();const p=[[40,128],[40,195],[250,195],[250,35],[40,35],[40,102]];wires(p);if(s.on&&!s.burnt)elec(s,'o',p,s.U*6,dt);battery(40,115,nf(s.U,1)+' V');
+  circ(250,85,22,C.k);circ(250,85,19,'#3a4a42');for(let k=0;k<3;k++){const a=s.ang+k*2.094;ln(250,85,250+Math.cos(a)*15,85+Math.sin(a)*15,C.cu,3)}circ(250,85,4,C.ink);T('M',282,80,C.ink);
+  if(s.dio){wires([[250,50],[320,50],[320,125],[250,125]]);const x=320,y=88;R(x-10,y-12,20,24,C.bg);for(let j=0;j<9;j++)R(x-j*.7,y-4+j,j*1.4+1,1,C.ink);R(x-7,y-7,15,2,C.ink);T('D',334,84,C.dim)}
+  else{for(let y=50;y<125;y+=8)R(320,y,2,4,'#2b3a33')}
+  npn(244,160,0,s.burnt);T('PIN',190,148,C.dim);wires([[200,160],[231,160]]);
+  if(s.spk>0){if(s.burnt){for(let i=0;i<5;i++)ln(244+Math.random()*30-15,145,244+Math.random()*40-20,175,C.acc,2);T('−150 V!',300,150,C.red)}else T('Diode fängt ab',320,150,C.lcd,'center')}
+  if(s.burnt){smoke(s,244,150,dt);T('TRANSISTOR KAPUTT',145,115,C.red,'center')}},
+ quiz:[{q:'Warum braucht ein Motor am Transistor eine Freilaufdiode?',o:['Für mehr Drehzahl','Sie fängt die Spannungsspitze beim Abschalten ab','Damit er rückwärts dreht','Als Stromsparer'],a:1,e:'Die Spule erzeugt beim Abschalten eine hohe Gegenspannung – die Diode schließt sie kurz.'},
+  {q:'Wie dreht man einen DC-Motor andersherum?',o:['Spannung erhöhen','Polung umdrehen (z. B. mit H-Brücke)','Diode entfernen','Geht nicht'],a:1,e:'Andere Stromrichtung = andere Drehrichtung. Eine H-Brücke macht das elektronisch.'},
+  {q:'Wie steuert man die Drehzahl eines DC-Motors effizient?',o:['Mit PWM','Mit einem großen Vorwiderstand','Mit Wechselstrom','Mit einer LED'],a:0,e:'PWM verändert den Mittelwert der Spannung fast verlustfrei.'}]},
+
+{id:'sensor',name:'Sensoren & ADC',sym:'ADC',desc:'Die Welt messen: Sensoren im Spannungsteiler, Analog-Digital-Wandler und Auflösung.',req:['mikrocontroller'],
+ f:'Wert = U / Uref · 1023',fd:'10-Bit-ADC: 1024 Stufen von 0 bis Uref. Ein NTC ändert seinen Widerstand mit der Temperatur.',
+ talk:['Ein Mikrocontroller kann nur <b>Spannungen</b> messen – nicht direkt Temperatur oder Licht. Dafür gibt es <b>Sensoren</b>.',
+ 'Ein <b>NTC</b> ist ein Widerstand, der bei Wärme <b>kleiner</b> wird (z. B. 10 kΩ bei 25 °C). Im <b>Spannungsteiler</b> wird daraus eine veränderliche Spannung.',
+ 'Der <b>ADC</b> (Analog-Digital-Wandler) macht aus dieser Spannung eine Zahl. Ein 10-Bit-ADC liefert Werte von <b>0 bis 1023</b>.',
+ '<b>Wert = U / Uref · 1023</b>. Bei 3,3 V Referenz ist eine Stufe nur ca. 3,2 mV groß.',
+ 'Profi-Tipp: Wähle den Festwiderstand so, dass der interessante Bereich in der <b>Mitte</b> des ADC landet – dort ist die Messung am genauesten.'],
+ init:{T:20,rf:4700},ctl:[{t:'r',k:'T',l:'Temperatur',min:-10,max:60,step:1,u:'°C'},{t:'s',k:'rf',l:'Festwiderstand (oben)',o:xOpts.filter(o=>o[0]>=1000)}],
+ task:'Stelle die Schaltung so ein, dass bei <b>25 °C</b> der ADC-Wert in der Mitte liegt: <b>500 bis 524</b>.',hint:'Bei 25 °C hat der NTC 10 kΩ. Gleiche Widerstände ergeben die Hälfte der Spannung.',
+ calc:s=>{const Rn=1e4*Math.exp(3950*(1/(s.T+273.15)-1/298.15)),U=3.3*Rn/(s.rf+Rn),adc=Math.round(U/3.3*1023);return{U,adc,Rn,ro:[['NTC',si(Rn,'Ω',1)],['Spannung',nf(U)+' V'],['ADC-Wert',String(adc)]],ok:s.T===25&&adc>=500&&adc<=524}},
+ draw:(s,dt,t,r)=>{bg();T('3,3 V',150,14,C.red,'center');wires([[150,28],[150,200]]);resistor(150,70,true,'R');resistor(150,155,true,'');ln(140,168,160,142,C.ink,2);T('NTC',164,151,C.ink);R(135,200,30,3,C.ink);
+  wires([[150,113],[230,113]]);circ(150,113,3,C.acc);chip(230,90,120,46,'ADC 10 BIT',4);
+  R(230,160,120,14,C.k);R(232,162,116*r.adc/1023,10,C.lcd);R(290,156,2,22,C.ink);T(String(r.adc),290,182,C.acc,'center');T('0',230,182,C.dim);T('1023',350,182,C.dim,'right');
+  const tx=60;R(tx-6,30,14,140,C.k);R(tx-3,33,8,134,'#081308');const fy=clamp((s.T+10)/70,0,1);R(tx-3,167-134*fy,8,134*fy,s.T>35?C.red:s.T<5?C.blu:C.lcd);circ(tx+1,178,9,s.T>35?C.red:C.lcd);T(s.T+' °C',tx,196,C.ink,'center')},
+ quiz:[{q:'Wie viele Stufen hat ein 10-Bit-ADC?',o:['10','100','1024','65536'],a:2,e:'2¹⁰ = 1024 Stufen (0 bis 1023).'},
+  {q:'Was passiert mit einem NTC, wenn es wärmer wird?',o:['Sein Widerstand sinkt','Sein Widerstand steigt','Er erzeugt Spannung','Nichts'],a:0,e:'NTC = Negative Temperature Coefficient: wärmer → kleiner.'},
+  {q:'Uref = 3,3 V, gemessen werden 1,65 V. Welcher ADC-Wert (10 Bit)?',o:['165','512','1023','330'],a:1,e:'1,65 / 3,3 · 1023 ≈ 512 – genau die Mitte.'}]},
+
+{id:'verstaerker',name:'Verstärker',sym:'OPV',desc:'Kleine Signale groß machen: Operationsverstärker, Verstärkungsfaktor und Übersteuerung.',req:['transistor','kirchhoff','wechselstrom'],
+ f:'V = 1 + Rf / R1',fd:'Verstärkung eines nicht-invertierenden OPV. Der Ausgang kann nie über die Versorgungsspannung hinaus (Clipping).',
+ talk:['Ein Mikrofon liefert nur wenige Millivolt. Um daraus etwas Hörbares zu machen, brauchst du einen <b>Verstärker</b>.',
+ 'Ein <b>Operationsverstärker</b> (OPV) ist ein Chip voller Transistoren mit zwei Eingängen (+ und −) und einem Ausgang. Mit zwei Widerständen stellst du die Verstärkung ein.',
+ 'Beim <b>nicht-invertierenden Verstärker</b> gilt: <b>V = 1 + Rf / R1</b>. Rf führt einen Teil des Ausgangs zurück – das nennt man <b>Gegenkopplung</b>.',
+ 'Aber: Der Ausgang kann nie höher als seine <b>Versorgungsspannung</b>. Wird es mehr, werden die Spitzen abgeschnitten – das klingt verzerrt (<b>Clipping</b>).',
+ 'Für Lautsprecher folgt danach meist eine <b>Endstufe</b>, die genug Strom liefert.'],
+ init:{u:.2,rf:4700,r1:1000},ctl:[{t:'r',k:'u',l:'Eingangssignal Û',min:.05,max:1,step:.05,u:'V'},{t:'s',k:'rf',l:'Rf (Rückkopplung)',o:xOpts},{t:'s',k:'r1',l:'R1 (nach Masse)',o:xOpts}],
+ task:'Verstärke ein Mikrofonsignal von <b>0,2 V</b> auf ca. <b>2 V</b> (1,8 bis 2,2 V) – ohne Clipping. Versorgung: ±9 V.',hint:'Du brauchst V ≈ 10, also Rf / R1 ≈ 9. Probiere 8,2 kΩ / 1 kΩ.',
+ calc:s=>{const V=1+s.rf/s.r1,o=s.u*V,cl=o>8;return{V,o,cl,ro:[['Verstärkung V',nf(V,1)],['Ausgang Û',nf(Math.min(o,8),2)+' V'],['Klang',cl?'VERZERRT':'SAUBER']],ok:Math.abs(s.u-.2)<1e-9&&o>=1.8&&o<=2.2}},
+ draw:(s,dt,t,r)=>{bg();s.o=(s.o||0)+dt*(RM?0:.5);const cx=200,cy=110;
+  g.fillStyle=C.ink;for(let i=0;i<40;i++){const hh=40-i;g.fillRect(cx-20+i,cy-hh/2-0,1,hh)}g.fillStyle=C.k;for(let i=2;i<36;i++){const hh=36-i;g.fillRect(cx-18+i,cy-hh/2,1,hh)}
+  T('-',cx-14,cy-12,C.red);T('+',cx-14,cy+5,C.lcd);wires([[120,cy+8],[cx-20,cy+8]]);wires([[cx+20,cy],[290,cy]]);
+  wires([[cx-20,cy-8],[cx-30,cy-8],[cx-30,cy-45],[cx+30,cy-45],[cx+30,cy]]);resistor(cx,cy-45,false,'Rf');wires([[cx-30,cy-8],[cx-30,cy+60]]);resistor(cx-30,cy+38,true,'R1');R(cx-42,cy+60,24,3,C.ink);
+  panel(15,70,100,80);plot(15,70,100,80,u=>s.u*Math.sin(u*4*Math.PI-s.o*6),C.blu);T('EIN ±1V',17,72,C.dim);
+  panel(290,70,100,80);const sc=10;R(290,70+40-8/sc*38,100,1,C.red);R(290,70+40+8/sc*38,100,1,C.red);plot(290,70,100,80,u=>clamp(r.o*Math.sin(u*4*Math.PI-s.o*6),-8,8)/sc,r.cl?C.red:C.lcd);T('AUS ±10V',292,72,C.dim);
+  T('V = 1 + Rf/R1 = '+nf(r.V,1),200,200,C.acc,'center');if(r.cl)T('CLIPPING!',340,158,C.red,'center')},
+ quiz:[{q:'Rf = 9 kΩ, R1 = 1 kΩ. Verstärkung (nicht-invertierend)?',o:['9','10','0,1','90'],a:1,e:'V = 1 + 9 / 1 = 10.'},
+  {q:'Was passiert, wenn das Ausgangssignal größer als die Versorgung wäre?',o:['Es wird abgeschnitten (Clipping)','Der OPV erzeugt mehr Spannung','Nichts','Das Signal wird leiser'],a:0,e:'Der Ausgang kann die Versorgungsspannung nicht überschreiten – die Spitzen werden flach.'},
+  {q:'Wofür braucht man nach dem OPV oft eine Endstufe?',o:['Um genug Strom für den Lautsprecher zu liefern','Um das Signal zu filtern','Um Wechselstrom zu erzeugen','Für die LED'],a:0,e:'OPVs liefern meist nur wenige mA – Lautsprecher brauchen deutlich mehr.'}]},
+
+{id:'servo',name:'Servo',sym:'SRV',desc:'Motoren auf exakte Winkel stellen: Servos mit PWM-Pulsbreite steuern.',req:['pwm','getriebe'],
+ f:'1 ms = 0° · 2 ms = 180°',fd:'Ein Servo bekommt alle 20 ms (50 Hz) einen Puls. Die Pulsbreite bestimmt den Winkel.',
+ talk:['Ein <b>Servo</b> ist ein Motor mit <b>Getriebe</b>, einem Winkelsensor (Poti) und einer kleinen <b>Regelung</b> – alles in einem Kästchen.',
+ 'Er bekommt alle <b>20 ms</b> (also mit <b>50 Hz</b>) einen Puls. Die <b>Pulsbreite</b> sagt ihm, wohin er drehen soll.',
+ 'Typisch: <b>1,0 ms = 0°</b>, <b>1,5 ms = 90°</b>, <b>2,0 ms = 180°</b>. Dazwischen linear.',
+ 'Die Regelung vergleicht ständig Soll- und Ist-Winkel und korrigiert. Darum hält ein Servo seine Position sogar gegen Kraft.',
+ 'Servos ziehen beim Anlaufen große Stromspitzen. Darum bekommen sie im Roboterarm eine <b>eigene Versorgung</b>.'],
+ init:{pw:1,ang:0},ctl:[{t:'r',k:'pw',l:'Pulsbreite',min:1,max:2,step:.01,u:'ms'}],
+ task:'Dreh den Greifarm genau auf <b>135°</b>.',hint:'Winkel = (Puls − 1 ms) · 180°. 135° → 1,75 ms.',
+ calc:s=>{const tg=(s.pw-1)*180;return{tg,ro:[['Pulsbreite',nf(s.pw,2)+' ms'],['Soll-Winkel',nf(tg,0)+'°'],['Periode','20 ms (50 Hz)']],ok:Math.abs(tg-135)<=1.8}},
+ draw:(s,dt,t,r)=>{s.ang+=(r.tg-s.ang)*Math.min(1,dt*(RM?20:4));bg();const cx=200,cy=135;
+  for(let a=0;a<=180;a+=15){const rd=a*Math.PI/180,L=a%45?4:9;ln(cx-Math.cos(rd)*78,cy-Math.sin(rd)*78,cx-Math.cos(rd)*(78+L),cy-Math.sin(rd)*(78+L),C.dim,2);if(a%45===0)T(a+'°',cx-Math.cos(rd)*100,cy-Math.sin(rd)*100-4,C.dim,'center')}
+  const tr=135*Math.PI/180;ln(cx-Math.cos(tr)*70,cy-Math.sin(tr)*70,cx-Math.cos(tr)*90,cy-Math.sin(tr)*90,C.acc,4);
+  R(cx-50,cy-18,100,40,'#2f6fd1');R(cx-62,cy-6,12,16,'#2f6fd1');R(cx+50,cy-6,12,16,'#2f6fd1');T('SERVO',cx+10,cy+6,C.ink);
+  const ar=s.ang*Math.PI/180;ln(cx,cy,cx-Math.cos(ar)*70,cy-Math.sin(ar)*70,C.ink,6);circ(cx,cy,8,C.ink);circ(cx,cy,3,C.k);R(cx-Math.cos(ar)*70-4,cy-Math.sin(ar)*70-4,9,9,C.acc);
+  const x0=30,y0=185,w=340;R(x0,y0,w,30,'#081308');g.fillStyle=C.blu;for(let p=0;p<2;p++){const xs=x0+p*w/2,pw=s.pw/20*w/2;g.fillRect(xs,y0+6,pw,2);g.fillRect(xs,y0+6,2,18);g.fillRect(xs+pw,y0+6,2,18);g.fillRect(xs+pw,y0+22,w/2-pw,2)}T(nf(s.pw,2)+' ms',x0+w-4,y0+4,C.acc,'right')},
+ quiz:[{q:'Welche Pulsbreite stellt einen Servo auf 90°?',o:['1,0 ms','1,5 ms','2,0 ms','20 ms'],a:1,e:'Die Mitte zwischen 1 ms (0°) und 2 ms (180°).'},
+  {q:'Wie oft bekommt ein Standard-Servo einen Puls?',o:['Alle 20 ms (50 Hz)','Jede Sekunde','1000-mal pro Sekunde','Nur einmal'],a:0,e:'Typisch sind 50 Hz, also alle 20 ms.'},
+  {q:'Warum hält ein Servo seine Position gegen Kraft?',o:['Er hat eine Regelung mit Winkelsensor','Er ist festgeklebt','Wegen des Magneten','Tut er nicht'],a:0,e:'Die interne Regelung vergleicht Soll und Ist und steuert ständig nach.'}]}
+];
+
+/* ================= PROJECTS ================= */
+const PR=[
+{id:'audio',name:'Verstärker-Box',sym:'AMP',col:'#ff7ac2',req:['verstaerker','filter','waerme','loeten'],
+ desc:'Eine tragbare Lautsprecherbox mit eigenem Verstärker, Klangfilter und gedrucktem Gehäuse. Handy rein, Musik raus.',
+ talk:['Großes Projekt: eine <b>Verstärker-Box</b>! Das Handy liefert ein schwaches Audiosignal – wir machen daraus kräftigen Klang.',
+ 'Du brauchst: <b>Wechselstrom</b> (Musik ist AC), <b>Filter</b> gegen Brummen und Rauschen, einen <b>Verstärker</b> und gute <b>Kühlung</b>.',
+ 'Erst planst du Bauteile und Schritte, dann kommt der <b>Design-Check</b> mit echten Konstruktionsfragen. Los geht’s!'],
+ bom:[['Verstärkermodul PAM8403 (2 × 3 W)','1','Endstufe für die Lautsprecher'],['Lautsprecher 4 Ω / 3 W','2','Schall erzeugen'],['Poti 10 kΩ logarithmisch','1','Lautstärke'],['Koppelkondensatoren 1 µF','2','Gleichspannung blockieren'],['3,5-mm-Klinkenbuchse','1','Audio-Eingang'],['USB-Buchse 5 V','1','Versorgung'],['PETG-Filament','ca. 150 g','Gehäuse mit Bassreflexöffnung']],
+ steps:['Leistung und Spannung für die Lautsprecher berechnen.','Verstärkung und Eingangsfilter auf dem Steckbrett testen.','Koppelkondensatoren und Lautstärke-Poti einplanen.','Gehäuse mit Lautsprecherausschnitten und Kühlschlitzen konstruieren und drucken.','Alles verlöten, Masse sternförmig führen (gegen Brummen).','Probehören und Filter nachjustieren.'],
+ quiz:[{q:'Ein 4-Ω-Lautsprecher soll 3 W bekommen. Welche Effektivspannung braucht er?',o:['0,75 V','3,46 V','12 V','1,33 V'],a:1,e:'P = U² / R → U = √(3 W · 4 Ω) ≈ 3,46 V.'},
+  {q:'Wozu dient der Koppelkondensator am Audio-Eingang?',o:['Er blockiert Gleichspannung und lässt Musik durch','Er speichert Musik','Er erhöht die Lautstärke','Er kühlt'],a:0,e:'Er wirkt als Hochpass: 0 Hz (DC) wird gesperrt, Audio passiert.'},
+  {q:'Rf = 22 kΩ, R1 = 2,2 kΩ. Ein 0,3-V-Signal wird zu …',o:['0,3 V','3 V','3,3 V','6,6 V'],a:2,e:'V = 1 + 22/2,2 = 11 → 0,3 V · 11 = 3,3 V.'},
+  {q:'Der Verstärkerchip wird bei voller Lautstärke heiß. Was ist die beste Lösung?',o:['Gehäuse luftdicht verschließen','Kühlfläche und Lüftungsschlitze vorsehen','Mehr Spannung anlegen','Lautsprecher abklemmen'],a:1,e:'Wärme muss abfließen können – sonst schaltet der Chip ab oder das PLA verformt sich.'}]},
+{id:'wetter',name:'Wetterstation',sym:'WX',col:'#8fe3ff',req:['sensor','regler','loeten','gehaeuse'],
+ desc:'Eine akkubetriebene Wetterstation mit Mikrocontroller und Temperatursensor in einem selbst konstruierten 3D-Druck-Gehäuse für draußen.',
+ talk:['Großes Projekt: eine eigene <b>Wetterstation</b> für den Garten oder Balkon!',
+ 'Du kombinierst <b>Sensoren & ADC</b>, einen <b>Spannungsregler</b>, saubere <b>Lötstellen</b> und ein wetterfestes <b>3D-Druck-Gehäuse</b>.',
+ 'Erst planst du Bauteile und Schritte, dann prüft der <b>Design-Check</b>, ob deine Konstruktion draußen überlebt.'],
+ bom:[['ESP32-Entwicklungsboard','1','Gehirn und WLAN'],['NTC 10 kΩ + Widerstand 10 kΩ','je 1','Temperatur messen'],['Li-Ion-Zelle 18650 mit Schutzschaltung','1','Stromversorgung'],['LDO-Regler 3,3 V (z. B. MCP1700)','1','Stabile 3,3 V'],['Lochrasterplatine 60 × 40 mm','1','Alles verlöten'],['PETG- oder ASA-Filament','ca. 80 g','Gehäuse'],['Gewinde-Einschmelzmuttern M3','4','Deckel verschrauben']],
+ steps:['Schaltung auf dem Steckbrett aufbauen und testen.','NTC-Spannungsteiler am ADC auslesen und mit einem Thermometer kalibrieren.','Bauteile auf die Lochrasterplatine löten, Lötstellen prüfen.','Gehäuse konstruieren: 0,3 mm Spiel, 1,6 mm Wand, Sensorkammer mit Lüftungslamellen.','In PETG/ASA drucken, Einschmelzmuttern mit dem Lötkolben setzen.','Einbauen, Deep-Sleep programmieren und draußen im Schatten montieren.'],
+ quiz:[{q:'NTC (10 kΩ bei 25 °C) und 10-kΩ-Festwiderstand an 3,3 V. Spannung am ADC bei 25 °C?',o:['3,3 V','1,65 V','0 V','6,6 V'],a:1,e:'Gleiche Widerstände → die Hälfte: 1,65 V.'},
+  {q:'Warum bekommt der Sensor eine eigene, belüftete Kammer, weg vom ESP32?',o:['Der Mikrocontroller erwärmt sich und verfälscht die Messung','Damit das Gehäuse leichter wird','Wegen des WLANs','Ist egal'],a:0,e:'Eigenerwärmung der Elektronik würde die Temperatur um mehrere Grad zu hoch zeigen.'},
+  {q:'Ein LDO macht aus 3,7 V genau 3,3 V bei 80 mA. Verlustleistung?',o:['0,032 W','0,26 W','0,3 W','3,3 W'],a:0,e:'(3,7 − 3,3) V · 0,08 A = 0,032 W – kein Kühlkörper nötig.'},
+  {q:'Welches Material für ein Gehäuse in der Sonne?',o:['PLA','PETG oder ASA','Holz-PLA','Egal'],a:1,e:'PLA wird bei ca. 55 °C weich – in der Sonne wird es heißer.'}]},
+{id:'lampe',name:'RGB-Lampe',sym:'RGB',col:'#ff5a4e',req:['led','pwm','transistor','mikrocontroller','gehaeuse'],
+ desc:'Eine Stimmungslampe mit 12-V-RGB-LED-Streifen, Farbmischung per PWM und einem gedruckten, leuchtenden Lampenschirm.',
+ talk:['Großes Projekt: eine <b>RGB-Stimmungslampe</b> mit Millionen Farben!',
+ 'Du brauchst <b>LEDs</b>, <b>PWM</b> zum Mischen, <b>Transistoren</b> zum Schalten großer Ströme, einen <b>Mikrocontroller</b> und ein <b>Gehäuse</b> als Lampenschirm.',
+ 'Erst Bauteile und Schritte planen – dann der <b>Design-Check</b>.'],
+ bom:[['RGB-LED-Streifen 12 V, 1 m','1','Lichtquelle (14,4 W/m)'],['Logic-Level-MOSFET (z. B. IRLZ44N)','3','Eine Schaltstufe pro Farbe'],['Widerstände 220 Ω und 10 kΩ','je 3','Gate-Widerstand und Pull-down'],['ESP32 oder Arduino','1','PWM-Steuerung'],['Netzteil 12 V / 2 A','1','Versorgung'],['Buck-Wandler 12 → 5 V','1','Versorgung für den µC'],['Naturweißes PETG','ca. 120 g','Lampenschirm im Vasenmodus']],
+ steps:['Strombedarf des Streifens berechnen und Netzteil wählen.','MOSFET-Schaltstufe pro Farbe auf dem Steckbrett testen.','PWM-Farbmischung programmieren (z. B. Farbverläufe).','Sockel mit Lüftung und Schirm im Vasenmodus drucken.','Elektronik verlöten, Streifen um einen Alu-Kern kleben (Wärme!).','Alles einbauen und Farbe per Taster oder App steuern.'],
+ quiz:[{q:'1 m RGB-Streifen braucht 14,4 W bei 12 V. Welcher Strom?',o:['0,83 A','1,2 A','12 A','172 A'],a:1,e:'I = P / U = 14,4 W / 12 V = 1,2 A.'},
+  {q:'Warum schaltet der µC den Streifen über MOSFETs?',o:['Ein Pin liefert nur ca. 20 mA','Damit es bunter wird','Der MOSFET erzeugt Licht','Wegen der Farbe Rot'],a:0,e:'1,2 A sind 60-mal mehr, als ein Pin liefern kann.'},
+  {q:'PWM: Rot 100 %, Grün 50 %, Blau 0 %. Welche Farbe entsteht?',o:['Orange','Lila','Türkis','Weiß'],a:0,e:'Viel Rot plus halb Grün ergibt Orange.'},
+  {q:'Wie druckt man einen gleichmäßig leuchtenden Lampenschirm?',o:['Dick und schwarz','Dünnwandig im Vasenmodus aus hellem Filament','Mit 100 % Füllung','Aus Metall'],a:1,e:'Eine einzelne, dünne Wand aus naturweißem Filament streut das Licht schön.'}]},
+{id:'roboter',name:'Roboterarm',sym:'ARM',col:'#b6f07a',req:['servo','getriebe','motor','mikrocontroller'],
+ desc:'Ein 4-achsiger Roboterarm mit Greifer aus 3D-Druck-Teilen, gesteuert von Servos und einem Mikrocontroller.',
+ talk:['Großes Projekt: ein eigener <b>Roboterarm</b>, der Dinge greifen und ablegen kann!',
+ 'Hier treffen Elektronik und <b>Mechanik</b> aufeinander: <b>Servos</b>, <b>Getriebe & Drehmoment</b>, <b>Motoren</b> und ein <b>Mikrocontroller</b>.',
+ 'Erst planst du, dann prüft der <b>Design-Check</b>, ob dein Arm die Last wirklich heben kann.'],
+ bom:[['Arduino Nano','1','Steuerung'],['Servos MG996R (Metallgetriebe)','2','Schulter und Ellbogen'],['Mikroservos SG90','2','Handgelenk und Greifer'],['Netzteil 5 V / 3 A','1','Eigene Servoversorgung'],['Elko 1000 µF','1','Stromspitzen puffern'],['Kugellager 608','1','Drehteller'],['PLA+ und Schrauben M3','ca. 250 g','Arm-Glieder']],
+ steps:['Reichweite und Last festlegen, Drehmoment pro Gelenk berechnen.','Servos wählen, für die Schulter ggf. ein Getriebe einplanen.','Arm-Glieder konstruieren und drucken (Servo-Aufnahmen mit 0,2 mm Spiel).','Servos an das separate 5-V-Netzteil, GND mit dem Arduino verbinden, Elko einlöten.','Jeden Servo einzeln per PWM testen, Endanschläge festlegen.','Bewegungsabläufe programmieren: greifen, heben, ablegen.'],
+ quiz:[{q:'Der Greifer hält 200 g am Ende eines 15-cm-Arms. Drehmoment am Schultergelenk (nur Last)?',o:['0,03 Nm','0,29 Nm','3 Nm','30 Nm'],a:1,e:'M = m · g · r = 0,2 · 9,81 · 0,15 ≈ 0,29 Nm.'},
+  {q:'Dein Servo schafft nur 0,1 Nm. Was hilft am meisten?',o:['Längerer Arm','Ein Getriebe 1 : 3 (mehr Drehmoment, weniger Tempo)','Höhere PWM-Frequenz','Dünnere Kabel'],a:1,e:'Ein Getriebe vervielfacht das Drehmoment.'},
+  {q:'Warum bekommen die Servos ein eigenes 5-V-Netzteil?',o:['Ihre Stromspitzen würden den µC abstürzen lassen','Wegen der Farbe','USB liefert Wechselstrom','Servos brauchen 230 V'],a:0,e:'Mehrere Servos ziehen über 1 A – zu viel für den USB-Port und den Regler des Arduino.'},
+  {q:'Welcher Puls stellt den Greifer-Servo auf 0°?',o:['0 ms','1,0 ms','1,5 ms','20 ms'],a:1,e:'1 ms = 0°, 2 ms = 180°.'}]},
+{id:'powerbank',name:'Solar-Powerbank',sym:'SOL',col:'#ffa94d',req:['solar','akku','regler','waerme','loeten'],
+ desc:'Eine Powerbank, die sich per Sonne auflädt und über USB dein Handy versorgt – mit Laderegler, Schutzschaltung und robustem Gehäuse.',
+ talk:['Großes Projekt: eine <b>Solar-Powerbank</b> – Energie aus der Sonne für unterwegs!',
+ 'Du brauchst <b>Solarzellen</b>, <b>Akkus</b>, <b>Spannungsregler</b>, <b>Wärme</b>-Wissen und sichere <b>Lötstellen</b>.',
+ 'Erst planst du Bauteile und Schritte, dann rechnet der <b>Design-Check</b> deine Energiebilanz nach.'],
+ bom:[['Solarpanel 6 V / 2 W','1','Energie aus Licht'],['Schottky-Diode 1N5819','1','Rückstrom verhindern'],['Laderegler TP4056 mit Schutzschaltung','1','Sicheres Laden'],['Li-Ion-Zellen 18650, 3000 mAh','2','Parallel geschaltet'],['Step-Up-Wandler 5 V / 2 A mit USB','1','USB-Ausgang'],['Schiebeschalter','1','Ein/Aus'],['ASA-Filament','ca. 100 g','UV-festes Gehäuse']],
+ steps:['Energiebilanz rechnen: Panel-Ertrag gegen Akkukapazität.','Panel im MPP vermessen (Lastwiderstand variieren).','Zellen parallel verbinden – nur gleiche Zellen mit gleicher Spannung!','Diode, Laderegler und Boost-Wandler verlöten.','Erwärmung beim Laden prüfen, Lüftungsöffnungen vorsehen.','Gehäuse in ASA drucken, Panel auf den Deckel kleben.'],
+ quiz:[{q:'Das Panel liefert im MPP 2 W bei 5 Sonnenstunden. Wie viel Energie pro Tag?',o:['0,4 Wh','10 Wh','2,5 Wh','7 Wh'],a:1,e:'E = 2 W · 5 h = 10 Wh.'},
+  {q:'Zwei 18650-Zellen (3,7 V / 3000 mAh) parallel. Gespeicherte Energie?',o:['11,1 Wh','22,2 Wh','6 Wh','44,4 Wh'],a:1,e:'3,7 V · 6 Ah = 22,2 Wh.'},
+  {q:'Wozu dient die Schottky-Diode zwischen Panel und Laderegler?',o:['Der Akku entlädt sich nachts nicht über das Panel','Sie erhöht die Spannung','Sie ist ein Blitzschutz','Sie leuchtet'],a:0,e:'Eine Diode lässt Strom nur in eine Richtung – vom Panel zum Akku.'},
+  {q:'USB braucht 5 V, der Akku hat 3,7 V. Welcher Wandler?',o:['Linearregler 7805','Step-Up-Wandler (Boost)','Vorwiderstand','Spannungsteiler'],a:1,e:'Nur ein Boost-Wandler kann die Spannung erhöhen.'}]}
+];
+const ROWS=[['strom'],['spannung'],['widerstand'],['ohm'],['kondensator','reihe','parallel','leistung'],
+ ['wechselstrom','kirchhoff','teiler','led','akku','waerme','loeten','getriebe'],['filter','mikrocontroller','transistor','solar','regler','gehaeuse'],['verstaerker','sensor','pwm','motor'],['servo'],['audio','wetter','lampe','roboter','powerbank']];
+const byId=id=>S.find(x=>x.id===id),byP=id=>PR.find(x=>x.id===id),isP=id=>!!byP(id),any=id=>byId(id)||byP(id);
+const learned=id=>P.learned.includes(id),pdone=id=>P.projects.includes(id);
+const avail=sk=>sk.req.every(learned);
+const NEED={};PR.forEach(p=>{const set=new Set(),add=id=>{if(set.has(id))return;set.add(id);byId(id).req.forEach(add)};p.req.forEach(add);NEED[p.id]=set});
+const usedBy=id=>PR.filter(p=>NEED[p.id].has(id));
+const pReady=p=>p.req.every(learned);
+const pProg=p=>[...NEED[p.id]].filter(learned).length;
+
+/* ---------- screens ---------- */
+let scr='menu';
+function show(n){scr=n;document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==='s-'+n));hud();
+ if(n==='tree')renderTree();if(n==='lab')renderLab();if(n==='lex')renderLex();if(n==='menu')renderMenu();scrollTo(0,0)}
+function xp(){return P.learned.length*100+P.projects.length*300}
+function hud(){const x=xp(),lv=1+Math.floor(x/300);$('hLv').textContent='LVL '+lv;$('hXp').style.width=(x%300)/3+'%';$('hSk').textContent=P.learned.length+'/'+S.length+' SKILLS · '+P.projects.length+'/'+PR.length+' PROJEKTE';$('hMenu').style.visibility=scr==='menu'?'hidden':'visible'}
+function nextTarget(){const gp=P.goal&&byP(P.goal);
+ if(gp){const s=S.find(x=>NEED[gp.id].has(x.id)&&!learned(x.id)&&avail(x));if(s)return s;if(pReady(gp)&&!pdone(gp.id))return gp}
+ return S.find(s=>!learned(s.id)&&avail(s))||PR.find(p=>pReady(p)&&!pdone(p.id))}
+function renderMenu(){const n=nextTarget();$('mNext').textContent=n?(isP(n.id)?'Projekt: ':'Nächster Skill: ')+n.name:'Alles gemeistert!';$('mSnd').textContent=P.sound?'AN':'AUS';
+ const gp=P.goal&&byP(P.goal);$('mGoal').textContent=gp?'Ziel: '+gp.name+' ('+pProg(gp)+'/'+NEED[gp.id].size+' Skills)':'Wähle ein Ziel-Projekt'}
+function openAny(id,m){isP(id)?openLesson(id,'proj'):openLesson(id,m)}
+
+$('mlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;beep(660,.05);const go=b.dataset.go;
+ if(go==='play'){const n=nextTarget();n?openAny(n.id):show('tree')}
+ else if(go==='snd'){P.sound=!P.sound;save();renderMenu();beep(880,.06)}
+ else if(go==='reset'){$('modal').classList.add('on');$('mNo').focus()}
+ else show(go)});
+$('mlist').addEventListener('keydown',e=>{const bs=[...$('mlist').querySelectorAll('button')],i=bs.indexOf(document.activeElement);
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus();beep(520,.03)}});
+$('mNo').onclick=()=>$('modal').classList.remove('on');
+$('mYes').onclick=()=>{P.learned=[];P.projects=[];P.goal='';save();$('modal').classList.remove('on');boom();show('menu')};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show('menu'));
+$('hMenu').onclick=()=>show('menu');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('modal').classList.contains('on'))$('modal').classList.remove('on');else if(scr!=='menu')show('menu')}});
+
+/* ---------- tree ---------- */
+let sel=null,flt=null;
+function nodeState(id){if(isP(id)){const p=byP(id);return pdone(id)?'ok':pReady(p)?'av':'lk'}return learned(id)?'ok':avail(byId(id))?'av':'lk'}
+function renderTree(){if(flt===null)flt=P.goal||'';
+ $('chips').innerHTML=`<button class="chip${flt===''?' on':''}" data-f="">ALLE</button>`+PR.map(p=>`<button class="chip${flt===p.id?' on':''}" data-f="${p.id}"><i style="background:${p.col}"></i>${p.name.toUpperCase()}</button>`).join('');
+ $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{flt=b.dataset.f;if(flt)sel=flt;beep(560,.04);renderTree()});
+ $('trows').innerHTML=ROWS.map(r=>`<div class="trow">${r.map(id=>{const x=any(id),st=nodeState(id),dim=flt&&id!==flt&&!NEED[flt].has(id);
+  if(isP(id))return`<button class="node proj ${st}${dim?' dim':''}${sel===id?' sel':''}" style="--pc:${x.col}" data-id="${id}"><span class="s">${x.sym}</span>${x.name}<span class="pg">${pProg(x)}/${NEED[id].size}</span></button>`;
+  return`<button class="node ${st}${dim?' dim':''}${sel===id?' sel':''}" data-id="${id}"><span class="s">${x.sym}</span>${x.name}<span class="pips">${usedBy(id).map(p=>`<i style="background:${p.col}" title="${p.name}"></i>`).join('')}</span></button>`}).join('')}</div>`).join('');
+ $('trows').querySelectorAll('.node').forEach(b=>b.onclick=()=>{sel=b.dataset.id;beep(600,.04);renderTree();if(innerWidth<=1000)$('tinfo').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})});
+ if(!sel){const n=nextTarget();sel=n?n.id:'strom'}renderInfo();requestAnimationFrame(lines)}
+function lines(){const w=$('twrap'),wr=w.getBoundingClientRect(),sv=$('tsvg');let o='',top='';
+ const pos=id=>{const e=w.querySelector(`[data-id="${id}"]`);if(!e)return null;const r=e.getBoundingClientRect();return{x:r.left-wr.left+r.width/2,t:r.top-wr.top,b:r.bottom-wr.top}};
+ S.forEach(s=>s.req.forEach(rq=>{const p=pos(rq),q=pos(s.id);if(!p||!q)return;const inF=!flt||(NEED[flt].has(s.id)&&NEED[flt].has(rq));
+  const col=learned(rq)?'#e08a3c':flt&&inF?byP(flt).col:'#2b3a33',ym=Math.round(q.t-15);
+  const d=`<path d="M${p.x} ${p.b+4}V${ym}H${q.x}V${q.t-4}" fill="none" stroke="${col}" stroke-width="${inF&&flt?4:3}" stroke-linecap="square" opacity="${inF?1:.15}"/>`;inF&&flt?top+=d:o+=d}));
+ PR.forEach(pj=>pj.req.forEach(rq=>{const p=pos(rq),q=pos(pj.id);if(!p||!q)return;const on=!flt||flt===pj.id;const my=(p.b+q.t)/2;
+  const d=`<path d="M${p.x} ${p.b+4}C${p.x} ${my},${q.x} ${my},${q.x} ${q.t-6}" fill="none" stroke="${pj.col}" stroke-width="${flt===pj.id?4:2}" stroke-dasharray="${learned(rq)?'0':'6 5'}" opacity="${on?(flt?1:.5):.06}"/>`;flt===pj.id?top+=d:o+=d}));
+ sv.setAttribute('viewBox',`0 0 ${wr.width} ${wr.height}`);sv.innerHTML=o+top}
+new ResizeObserver(()=>{if(scr==='tree')lines()}).observe($('twrap'));
+function renderInfo(){const el=$('tinfo');
+ if(isP(sel)){const p=byP(sel),st=nodeState(sel),n=NEED[p.id].size,k=pProg(p),miss=[...NEED[p.id]].filter(id=>!learned(id));const isG=P.goal===p.id;
+  el.innerHTML=`<span class="tag" style="background:${p.col};color:var(--k)">PROJEKT${st==='ok'?' · FERTIG':st==='av'?' · BEREIT':''}</span><h3>${p.name}</h3><p>${p.desc}</p>
+  <div style="color:var(--dim)">Skills: ${k}/${n}</div><div class="bar"><i style="width:${k/n*100}%;background:${p.col}"></i></div>
+  ${miss.length?`<div style="color:var(--dim)">Noch zu lernen:</div><div class="mini">${miss.map(id=>`<button data-j="${id}">${byId(id).name}</button>`).join('')}</div>`:'<p><b>Alle Skills erlernt!</b></p>'}
+  <button class="btn${isG?' g':''}" id="iGoal">${isG?'ZIEL ENTFERNEN':'ALS ZIEL SETZEN'}</button>${st!=='lk'?`<button class="btn" id="iGo">${st==='ok'?'WIEDERHOLEN':'PROJEKT STARTEN ▶'}</button>`:''}`;
+  $('iGoal').onclick=()=>{P.goal=isG?'':p.id;flt=P.goal;save();beep(700,.06);renderTree()};if($('iGo'))$('iGo').onclick=()=>openLesson(p.id,'proj');
+  el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{sel=b.dataset.j;renderTree()});return}
+ const s=byId(sel),st=nodeState(sel),lab={ok:['ERLERNT','var(--cu)'],av:['VERFÜGBAR','var(--acc)'],lk:['GESPERRT','#2b3a33']}[st],ub=usedBy(sel);
+ el.innerHTML=`<span class="tag" style="background:${lab[1]};color:${st==='lk'?'var(--dim)':'var(--k)'}">${lab[0]}</span><h3>${s.name}</h3><p>${s.desc}</p>
+ ${s.req.length?`<div style="color:var(--dim)">Voraussetzung:</div><div class="mini">${s.req.map(r=>`<button data-j="${r}" class="${learned(r)?'ok':''}">${byId(r).name}</button>`).join('')}</div>`:''}
+ <div style="color:var(--dim)">Gebraucht für:</div><div class="mini">${ub.map(p=>`<button data-j="${p.id}" style="box-shadow:0 0 0 2px ${p.col}">${p.name}</button>`).join('')}</div>
+ ${st==='ok'?`<p>Formel: <b>${s.f}</b></p>`:''}
+ ${st!=='lk'?`<button class="btn" id="iGo">${st==='ok'?'WIEDERHOLEN':'STARTEN ▶'}</button>`:''}${st==='ok'?'<button class="btn g" id="iLab">IM LABOR</button>':''}`;
+ el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{sel=b.dataset.j;renderTree()});
+ if($('iGo'))$('iGo').onclick=()=>openLesson(sel);if($('iLab'))$('iLab').onclick=()=>openLesson(sel,'lab')}
+
+/* ---------- lab & lex ---------- */
+function renderLab(){const l=S.filter(s=>learned(s.id));$('labC').innerHTML=l.length?l.map(s=>`<button class="card" data-id="${s.id}"><span class="s">${s.sym}</span>${s.name}</button>`).join(''):'<p>Noch leer. Lerne deinen ersten Skill, dann erscheint seine Schaltung hier.</p>';
+ $('labC').querySelectorAll('.card').forEach(b=>b.onclick=()=>openLesson(b.dataset.id,'lab'))}
+function renderLex(){$('lexL').innerHTML=S.map(s=>learned(s.id)?`<div class="lx"><div class="f">${s.f}</div><div><b>${s.name}</b> – ${s.fd}</div></div>`:`<div class="lx lk"><div class="f">? ? ?</div><div>Lerne <b>${s.name}</b>, um diese Formel freizuschalten.</div></div>`).join('')}
+
+/* ---------- lesson ---------- */
+let cur=null,st=null,mode='learn',step=0,taskDone=false,dl=0,tw=null,qi=0,lastR={},acc=0;
+const mctx=$('mentor').getContext('2d');drawSprite(mctx,ROBOT,0,0,1);
+function openLesson(id,m='learn'){cur=any(id);mode=m;st=cur.init?JSON.parse(JSON.stringify(cur.init)):{};taskDone=false;dl=0;qi=0;$('lName').textContent=cur.name.toUpperCase();
+ $('lBack').textContent=m==='lab'?'◀ LABOR':'◀ SKILL-PFAD';[...$('lSteps').children].forEach((e,i)=>e.textContent=(m==='proj'?['1 BRIEFING','2 BAUPLAN','3 DESIGN-CHECK']:['1 THEORIE','2 EXPERIMENT','3 QUIZ'])[i]);
+ if(m==='proj')buildPlan();else buildCtl();show('lesson');setStep(m==='lab'?1:0)}
+$('lBack').onclick=()=>{clearInterval(tw);if(mode!=='lab')sel=cur.id;show(mode==='lab'?'lab':'tree')};
+function setStep(n){step=n;const pj=mode==='proj';['pDlg',pj?'pPlan':'pExp','pQuiz','pDone'].forEach((p,i)=>$(p).style.display=i===n?'block':'none');$(pj?'pExp':'pPlan').style.display='none';
+ $('lSteps').style.display=mode==='lab'?'none':'flex';[...$('lSteps').children].forEach((e,i)=>{e.className=i===n?'on':i<n?'dn':''});
+ $('task').style.display=mode==='lab'?'none':'block';$('eBack').style.display=mode==='lab'?'none':'';$('eNext').style.display=mode==='lab'?'none':'';
+ if(n===0)showLine();if(n===1&&!pj){updateUI();$('tHint').className='hint';$('tHint').innerHTML=cur.hint;$('tTxt').innerHTML=cur.task}if(n===2)renderQ();if(n===3)renderDone();scrollTo(0,0)}
+function showLine(){const html=cur.talk[dl],plain=html.replace(/<[^>]+>/g,''),dtx=$('dtx');clearInterval(tw);tw=null;$('dCnt').textContent=(dl+1)+'/'+cur.talk.length;
+ $('dNext').textContent=dl===cur.talk.length-1?(mode==='proj'?'ZUM BAUPLAN ▶':'ZUM EXPERIMENT ▶'):'WEITER ▶';if(RM){dtx.innerHTML=html;return}
+ let i=0;dtx.textContent='';tw=setInterval(()=>{i+=2;dtx.textContent=plain.slice(0,i);if(i%8===0)beep(1200,.015,.02);if(i>=plain.length){clearInterval(tw);tw=null;dtx.innerHTML=html}},22)}
+$('dNext').onclick=()=>{if(tw){clearInterval(tw);tw=null;$('dtx').innerHTML=cur.talk[dl];return}beep(700,.04);dl++;dl>=cur.talk.length?setStep(1):showLine()};
+$('dSkip').onclick=()=>{clearInterval(tw);tw=null;setStep(1)};
+$('eBack').onclick=$('pBack').onclick=()=>{dl=0;setStep(0)};
+$('eNext').onclick=$('pNext').onclick=()=>{jingle([523,659]);setStep(2)};
+$('tHintB').onclick=()=>{$('tHint').classList.toggle('on');beep(900,.05)};
+function buildPlan(){$('bom').innerHTML=cur.bom.map(r=>`<tr><td data-l="Bauteil">${r[0]}</td><td data-l="Menge">${r[1]}</td><td data-l="Wofür">${r[2]}</td></tr>`).join('');
+ $('plist').innerHTML=cur.steps.map((s,i)=>`<label class="chk"><input type="checkbox" data-i="${i}"><span><b>${i+1}.</b> ${s}</span></label>`).join('');$('pNext').disabled=true;
+ $('plist').querySelectorAll('input').forEach(c=>c.onchange=()=>{c.parentElement.classList.toggle('ok',c.checked);beep(c.checked?880:440,.04);const all=[...$('plist').querySelectorAll('input')].every(x=>x.checked);if(all&&$('pNext').disabled)jingle([523,659,784]);$('pNext').disabled=!all})}
+function buildCtl(){$('ctls').innerHTML=cur.ctl.map((c,i)=>c.t==='r'?`<label class="ctl"><span>${c.l}<b id="v-${c.k}"></b></span><input type="range" id="c-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"></label>`
+ :c.t==='s'?`<label class="ctl"><span>${c.l}</span><select id="c-${c.k}">${c.o.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`
+ :`<button class="btn g" data-b="${i}">${c.l}</button>`).join('');
+ cur.ctl.forEach((c,i)=>{if(c.t==='b'){$('ctls').querySelector(`[data-b="${i}"]`).onclick=()=>{c.a(st);beep(440,.06);syncCtl();updateUI()}}
+  else $('c-'+c.k).addEventListener('input',e=>{st[c.k]=+e.target.value;updateUI()})});syncCtl()}
+function syncCtl(){cur.ctl.forEach(c=>{if(c.t!=='b')$('c-'+c.k).value=st[c.k]})}
+function updateUI(){const r=cur.calc(st);lastR=r;
+ cur.ctl.forEach(c=>{if(c.t==='r')$('v-'+c.k).textContent=nf(st[c.k])+(c.u?' '+c.u:'')});
+ $('ros').innerHTML=r.ro.map(([l,v])=>`<div class="ro"><span>${l}</span><b>${v}</b></div>`).join('');
+ if(st.burnt&&!st._bs){st._bs=1;boom()}
+ if(mode==='learn'&&!taskDone&&r.ok){taskDone=true;jingle([523,659,784,1047])}
+ $('task').classList.toggle('ok',taskDone);$('tSt').textContent=taskDone?'GESCHAFFT! WEITER ZUM QUIZ':'OFFEN';$('eNext').disabled=!taskDone}
+function renderQ(){const q=cur.quiz[qi];$('pQuiz').innerHTML=`<p class="qn">${mode==='proj'?'DESIGN-CHECK':'FRAGE'} ${qi+1}/${cur.quiz.length}</p><h3>${q.q}</h3><div class="opts">${q.o.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><p class="fb" id="qfb"></p><div id="qnx"></div>`;
+ $('pQuiz').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if($('qnx').innerHTML)return;
+  if(i===q.a){b.classList.add('good');$('qfb').innerHTML='<b>Richtig!</b> '+q.e;jingle([784,1047],.08);$('qnx').innerHTML=`<button class="btn" id="qGo">${qi<cur.quiz.length-1?'NÄCHSTE FRAGE ▶':'ABSCHLIESSEN ▶'}</button>`;
+   $('qGo').onclick=()=>{qi++;qi<cur.quiz.length?renderQ():setStep(3)};$('qGo').focus()}
+  else{b.classList.add('bad');b.disabled=true;$('qfb').innerHTML='<span style="color:var(--red)">Nicht ganz.</span> Versuch es nochmal!';beep(160,.18,.06,'sawtooth')}})}
+function renderDone(){const pj=mode==='proj',nw=pj?!pdone(cur.id):!learned(cur.id),lvB=1+Math.floor(xp()/300);if(nw){pj?P.projects.push(cur.id):P.learned.push(cur.id);save()}const lvA=1+Math.floor(xp()/300);hud();
+ jingle(pj?[523,659,784,1047,1319,1047,1319,1568]:[523,659,784,1047,784,1047],.1);const n=nextTarget();
+ const unl=pj?[]:PR.filter(p=>pReady(p)&&!pdone(p.id)&&p.req.includes(cur.id));
+ $('pDone').innerHTML=`<canvas id="dcv" width="14" height="14" style="width:112px;image-rendering:pixelated;margin:0 auto 18px;display:block"></canvas>
+ <p class="big">${pj?(nw?'PROJEKT GESCHAFFT!':'PROJEKT WIEDERHOLT!'):(nw?'SKILL ERLERNT!':'WIEDERHOLT!')}</p><p style="font-size:26px">${cur.name} ${nw?`– <b>+${pj?300:100} XP</b>`:''}${lvA>lvB?'<br><b>LEVEL UP! Du bist jetzt Level '+lvA+'.</b>':''}</p>
+ ${pj?'<p style="color:var(--dim)">Du hast alles gelernt, was du brauchst. Die Stückliste und den Bauplan findest du jederzeit wieder im Skill-Pfad – jetzt kannst du es in echt bauen!</p>':`<p style="color:var(--dim)">Neue Formel im Lexikon: <b>${cur.f}</b></p>`}
+ ${unl.map(p=>`<p><b style="color:${p.col}">Projekt freigeschaltet: ${p.name}!</b></p>`).join('')}
+ <button class="btn g" id="dTree">SKILL-PFAD</button>${n?`<button class="btn" id="dNx">${isP(n.id)?'PROJEKT':'WEITER'}: ${n.name.toUpperCase()} ▶</button>`:'<p><b>Du hast alles gemeistert!</b></p>'}`;
+ drawSprite($('dcv').getContext('2d'),ROBOT,0,0,1);$('dTree').onclick=()=>{sel=n?n.id:cur.id;show('tree')};if(n)$('dNx').onclick=()=>openAny(n.id)}
+
+/* ---------- title scene ---------- */
+const tg=$('tcv').getContext('2d'),sg=$('scv').getContext('2d');
+const TR=[[[0,30],[150,30],[150,60],[400,60]],[[0,205],[90,205],[90,170],[230,170],[230,150],[400,150]],[[300,0],[300,100],[400,100]],[[170,225],[170,195],[400,195]]],ts={};
+function drawTitle(t,dt){g=tg;R(0,0,W,H,C.bg);g.fillStyle=C.grid;for(let x=5;x<W;x+=10)for(let y=5;y<H;y+=10)g.fillRect(x,y,1,1);
+ TR.forEach((p,i)=>{wires(p,'#5a3a1c');p.forEach(q=>circ(q[0],q[1],3,'#8a5a2a'));elec(ts,'t'+i,p,30+i*8,dt)});
+ const by=70+(RM?0:Math.round(Math.sin(t*2)*3));R(46,by+88,84,6,'#06140e');drawSprite(g,ROBOT,46,by,6);
+ R(140,82,176,40,C.k);R(142,84,172,36,'#f3f7ee');R(134,100,8,6,'#f3f7ee');T('Bereit für dein',150,92,C.k);T('erstes Projekt?',150,106,C.k);
+ const cols=PR.map(p=>p.col);for(let i=0;i<5;i++){const on=RM?1:(Math.floor(t*5)%5===i?1:.15);const x=190+i*40,y=135;glow(x,y,on*.8,cols[i]);circ(x,y,7,C.k);circ(x,y,5,on>.5||pdone(PR[i].id)?cols[i]:'#26332d');R(x-1,y+8,3,8,'#9aa3a8')}}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+ try{if(scr==='menu')drawTitle(t,dt);else if(scr==='lesson'&&cur&&step===1&&mode!=='proj'){g=sg;cur.draw(st,dt,t,lastR);if(cur.live){acc+=dt;if(acc>.12){acc=0;updateUI()}}}}catch(e){console.error(e)}
+ requestAnimationFrame(loop)}
+show('menu');requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
